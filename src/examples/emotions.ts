@@ -12,10 +12,10 @@ export function createSadScene(): Scene {
     stateName: '难过',
     duration: 2.2,
     objects: [
-      ...eyes(52, 52, 40),
-      { name: 'lid_l', type: 'semicircle', x: 52, y: 30, w: 52, h: 26, asPath: true },
-      { name: 'lid_r', type: 'semicircle', x: 136, y: 30, w: 52, h: 26, asPath: true },
-      { name: 'tear', type: 'teardrop', x: 60, y: 84, w: 14, h: 20, asPath: true, props: { opacity: 0 } },
+      ...eyes(55, 49, 38),
+      { name: 'lid_l', type: 'semicircle', x: 55, y: 28, w: 55, h: 25, asPath: true },
+      { name: 'lid_r', type: 'semicircle', x: 145, y: 28, w: 55, h: 25, asPath: true },
+      { name: 'tear', type: 'teardrop', x: 64, y: 80, w: 15, h: 19, asPath: true, props: { opacity: 0 } },
     ],
     tracks: (o) => [
       // eyes squash slightly and sink
@@ -42,9 +42,9 @@ export function createSurprisedScene(): Scene {
     stateName: '惊讶',
     duration: 1.6,
     objects: [
-      ...eyes(46, 46, 44),
-      { name: 'spark_l', type: 'burst', x: 44, y: 20, w: 22, h: 22, asPath: true, props: { opacity: 0 } },
-      { name: 'spark_r', type: 'burst', x: 174, y: 20, w: 22, h: 22, asPath: true, props: { opacity: 0 } },
+      ...eyes(49, 44, 42),
+      { name: 'spark_l', type: 'burst', x: 47, y: 19, w: 23, h: 21, asPath: true, props: { opacity: 0 } },
+      { name: 'spark_r', type: 'burst', x: 186, y: 19, w: 23, h: 21, asPath: true, props: { opacity: 0 } },
     ],
     tracks: (o) => [
       track(o.eye_l.id, 'scale.x', [[0, 1], [0.18, 1.42, SNAP], [0.9, 1.32], [1.6, 1]]),
@@ -66,10 +66,10 @@ export function createSleepyScene(): Scene {
     stateName: '困',
     duration: 3.2,
     objects: [
-      ...eyes(54, 54, 40),
-      { name: 'lid_l', type: 'semicircle', x: 50, y: 26, w: 56, h: 34, asPath: true },
-      { name: 'lid_r', type: 'semicircle', x: 134, y: 26, w: 56, h: 34, asPath: true },
-      { name: 'zzz', type: 'wave', x: 186, y: 22, w: 34, h: 16, asPath: true, props: { opacity: 0 } },
+      ...eyes(58, 51, 38),
+      { name: 'lid_l', type: 'semicircle', x: 53, y: 25, w: 60, h: 32, asPath: true },
+      { name: 'lid_r', type: 'semicircle', x: 143, y: 25, w: 60, h: 32, asPath: true },
+      { name: 'zzz', type: 'wave', x: 198, y: 21, w: 36, h: 15, asPath: true, props: { opacity: 0 } },
     ],
     tracks: (o) => [
       // lids ride low, then close fully twice per loop
@@ -92,10 +92,10 @@ export function createQuestionScene(): Scene {
     stateName: '疑问',
     duration: 2.0,
     objects: [
-      ...eyes(50, 50, 42),
-      { name: 'brow_l', type: 'arc', x: 52, y: 22, w: 52, h: 20, asPath: true },
-      { name: 'brow_r', type: 'arc', x: 136, y: 22, w: 52, h: 20, asPath: true },
-      { name: 'mark', type: 'crescent', x: 196, y: 24, w: 20, h: 30, asPath: true, props: { opacity: 0 } },
+      ...eyes(53, 47, 40),
+      { name: 'brow_l', type: 'arc', x: 55, y: 21, w: 55, h: 19, asPath: true },
+      { name: 'brow_r', type: 'arc', x: 145, y: 21, w: 55, h: 19, asPath: true },
+      { name: 'mark', type: 'crescent', x: 209, y: 23, w: 21, h: 28, asPath: true, props: { opacity: 0 } },
     ],
     tracks: (o) => [
       // only the right brow lifts — the asymmetry is what reads as "huh?"
@@ -122,8 +122,8 @@ export function createLoveScene(): Scene {
     stateName: '爱心眼',
     duration: 1.4,
     objects: [
-      { name: 'eye_l', type: 'heart', x: 50, y: 38, w: 56, h: 52, asPath: true },
-      { name: 'eye_r', type: 'heart', x: 134, y: 38, w: 56, h: 52, asPath: true },
+      { name: 'eye_l', type: 'heart', x: 53, y: 36, w: 60, h: 49, asPath: true },
+      { name: 'eye_r', type: 'heart', x: 143, y: 36, w: 60, h: 49, asPath: true },
     ],
     tracks: (o) => [
       // double-beat: strong, weak, rest
@@ -144,9 +144,9 @@ export function createDizzyScene(): Scene {
     stateName: '晕',
     duration: 2.4,
     objects: [
-      { name: 'eye_l', type: 'cross', x: 54, y: 42, w: 46, h: 46, asPath: true },
-      { name: 'eye_r', type: 'cross', x: 140, y: 42, w: 46, h: 46, asPath: true },
-      { name: 'swirl', type: 'wave', x: 96, y: 100, w: 48, h: 18, asPath: true },
+      { name: 'eye_l', type: 'cross', x: 58, y: 40, w: 49, h: 44, asPath: true },
+      { name: 'eye_r', type: 'cross', x: 149, y: 40, w: 49, h: 44, asPath: true },
+      { name: 'swirl', type: 'wave', x: 102, y: 95, w: 51, h: 17, asPath: true },
     ],
     tracks: (o) => [
       track(o.eye_l.id, 'rotation.angle', [[0, 0], [1.2, 180], [2.4, 360]], 'linear'),
@@ -167,10 +167,10 @@ export function createAngryScene(): Scene {
     stateName: '生气',
     duration: 1.8,
     objects: [
-      ...eyes(50, 44, 46),
-      { name: 'brow_l', type: 'trapezoid', x: 48, y: 28, w: 56, h: 14, asPath: true },
-      { name: 'brow_r', type: 'trapezoid', x: 136, y: 28, w: 56, h: 14, asPath: true },
-      { name: 'bolt', type: 'bolt', x: 108, y: 8, w: 24, h: 34, asPath: true, props: { opacity: 0 } },
+      ...eyes(53, 42, 44),
+      { name: 'brow_l', type: 'trapezoid', x: 51, y: 27, w: 60, h: 13, asPath: true },
+      { name: 'brow_r', type: 'trapezoid', x: 145, y: 27, w: 60, h: 13, asPath: true },
+      { name: 'bolt', type: 'bolt', x: 115, y: 8, w: 26, h: 32, asPath: true, props: { opacity: 0 } },
     ],
     tracks: (o) => [
       // brows slam down and inward
@@ -194,9 +194,9 @@ export function createEyeRollScene(): Scene {
     stateName: '白眼',
     duration: 2.6,
     objects: [
-      ...eyes(54, 54, 40),
-      { name: 'pupil_l', type: 'ellipse', x: 68, y: 58, w: 20, h: 20, props: { color: '#000000' } },
-      { name: 'pupil_r', type: 'ellipse', x: 152, y: 58, w: 20, h: 20, props: { color: '#000000' } },
+      ...eyes(58, 51, 38),
+      { name: 'pupil_l', type: 'ellipse', x: 73, y: 55, w: 21, h: 19, props: { color: '#000000' } },
+      { name: 'pupil_r', type: 'ellipse', x: 162, y: 55, w: 21, h: 19, props: { color: '#000000' } },
     ],
     tracks: (o) => [
       // pupils roll up, hold, drift back
@@ -222,11 +222,11 @@ export function createChargingScene(): Scene {
     stateName: '充电',
     duration: 2.0,
     objects: [
-      { name: 'shell', type: 'rect', x: 70, y: 46, w: 92, h: 44 },
+      { name: 'shell', type: 'rect', x: 75, y: 44, w: 98, h: 42 },
       // black block masks the empty part, so shrinking it fills the battery
-      { name: 'level', type: 'rect', x: 76, y: 52, w: 80, h: 32, props: { color: '#000000' } },
-      { name: 'bolt', type: 'bolt', x: 106, y: 40, w: 28, h: 40, asPath: true },
-      { name: 'tip', type: 'rect', x: 162, y: 58, w: 8, h: 20 },
+      { name: 'level', type: 'rect', x: 81, y: 49, w: 85, h: 30, props: { color: '#000000' } },
+      { name: 'bolt', type: 'bolt', x: 113, y: 38, w: 30, h: 38, asPath: true },
+      { name: 'tip', type: 'rect', x: 173, y: 55, w: 9, h: 19 },
     ],
     tracks: (o) => [
       // the mask shrinks in steps, then resets — reads as charging
@@ -245,10 +245,10 @@ export function createLowBatteryScene(): Scene {
     stateName: '低电量',
     duration: 3.0,
     objects: [
-      ...eyes(48, 48, 42),
-      { name: 'shell', type: 'rect', x: 96, y: 104, w: 48, h: 20 },
+      ...eyes(51, 46, 40),
+      { name: 'shell', type: 'rect', x: 102, y: 99, w: 51, h: 19 },
       // mask covers most of the cell, leaving only a sliver lit = nearly empty
-      { name: 'level', type: 'rect', x: 108, y: 108, w: 32, h: 12, props: { color: '#000000' } },
+      { name: 'level', type: 'rect', x: 115, y: 102, w: 34, h: 11, props: { color: '#000000' } },
     ],
     tracks: (o) => [
       // eyes dim and sag, with a weak flicker before recovering
@@ -270,10 +270,10 @@ export function createMusicScene(): Scene {
     stateName: '听音乐',
     duration: 1.6,
     objects: [
-      { name: 'eye_l', type: 'crescent', x: 52, y: 40, w: 50, h: 40, asPath: true },
-      { name: 'eye_r', type: 'crescent', x: 138, y: 40, w: 50, h: 40, asPath: true },
-      { name: 'wave_a', type: 'wave', x: 70, y: 96, w: 100, h: 22, asPath: true },
-      { name: 'note', type: 'diamond', x: 190, y: 30, w: 18, h: 18, asPath: true, props: { opacity: 0 } },
+      { name: 'eye_l', type: 'crescent', x: 55, y: 38, w: 53, h: 38, asPath: true },
+      { name: 'eye_r', type: 'crescent', x: 147, y: 38, w: 53, h: 38, asPath: true },
+      { name: 'wave_a', type: 'wave', x: 75, y: 91, w: 107, h: 21, asPath: true },
+      { name: 'note', type: 'diamond', x: 203, y: 28, w: 19, h: 17, asPath: true, props: { opacity: 0 } },
     ],
     tracks: (o) => [
       // four-beat bounce
@@ -295,11 +295,11 @@ export function createLoadingScene(): Scene {
     stateName: '加载中',
     duration: 1.5,
     objects: [
-      { name: 'eye_l', type: 'ellipse', x: 58, y: 30, w: 44, h: 44 },
-      { name: 'eye_r', type: 'ellipse', x: 138, y: 30, w: 44, h: 44 },
-      { name: 'dot_1', type: 'ellipse', x: 88, y: 96, w: 14, h: 14 },
-      { name: 'dot_2', type: 'ellipse', x: 113, y: 96, w: 14, h: 14 },
-      { name: 'dot_3', type: 'ellipse', x: 138, y: 96, w: 14, h: 14 },
+      { name: 'eye_l', type: 'ellipse', x: 62, y: 28, w: 47, h: 42 },
+      { name: 'eye_r', type: 'ellipse', x: 147, y: 28, w: 47, h: 42 },
+      { name: 'dot_1', type: 'ellipse', x: 94, y: 91, w: 15, h: 13 },
+      { name: 'dot_2', type: 'ellipse', x: 121, y: 91, w: 15, h: 13 },
+      { name: 'dot_3', type: 'ellipse', x: 147, y: 91, w: 15, h: 13 },
     ],
     tracks: (o) => [
       // staggered pulse — the classic three-dot wait

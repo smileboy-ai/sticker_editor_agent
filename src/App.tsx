@@ -88,6 +88,32 @@ import {
   createSquashBounceScene,
   createVibrateScene,
 } from './examples/cute';
+import {
+  createBashfulScene,
+  createContentScene,
+  createPraisedScene,
+  createPeekScene,
+  createEagerScene,
+  createSpotScene,
+  createGreetScene,
+  createPuzzledScene,
+  createDelightScene,
+  createFrolicScene,
+  createActCuteScene,
+  createGaspScene,
+  createWhimperScene,
+  createDozeScene,
+  createHungryScene,
+  createFocusScene,
+  createTsundereScene,
+  createSmirkScene,
+  createFlinchScene,
+  createBlankScene,
+  createComfortedScene,
+  createHmphScene,
+  createGrooveScene,
+  createBlinkTwiceScene,
+} from './examples/cuteExtra';
 import { addKeyframeAt, copyAllTracksToObject, copyTrackToObject, deleteKeyframeAt, deleteKeyframeNear, findState, moveKeyframe, updateKeyframe, TransitionState } from './runtime/engine';
 import { encodePath, shapeToPath } from './runtime/pathMorph';
 import { autoSmoothPath, makeCornerPoint, normalizePath } from './runtime/pathEdit';
@@ -97,6 +123,8 @@ import { ObjectList } from './editor/ObjectList';
 import { Inspector } from './editor/Inspector';
 import { Timeline, SelectedKeyframe } from './editor/Timeline';
 import { Splitter } from './editor/Splitter';
+import { Composer } from './editor/Composer';
+import { Recipe, composeExpression, composeState } from './model/compose';
 import { exportSceneGif } from './export/oledGif';
 import { convertGifToWebm, downloadBlob } from './export/gifToVideo';
 import { uploadEmotionGif } from './export/upload';
@@ -120,6 +148,8 @@ import {
   Check,
   Frown,
   Gauge,
+  Grid2x2Check,
+  Grid2x2X,
   Heart,
   LoaderCircle,
   type LucideIcon,
@@ -208,6 +238,31 @@ const EXAMPLES: ExampleDef[] = [
   { key: 'cutebeg', label: '撒娇', group: '可爱风', make: createCuteBegScene },
   { key: 'cutegrin', label: '傻笑', group: '可爱风', make: createCuteGrinScene },
   { key: 'cutedrowsy', label: '犯困', group: '可爱风', make: createCuteDrowsyScene },
+
+  { key: 'bashful', label: '捂脸羞', group: '可爱风', make: createBashfulScene },
+  { key: 'content', label: '满足', group: '可爱风', make: createContentScene },
+  { key: 'praised', label: '被夸奖', group: '可爱风', make: createPraisedScene },
+  { key: 'peek', label: '偷看', group: '可爱风', make: createPeekScene },
+  { key: 'eager', label: '期待', group: '可爱风', make: createEagerScene },
+  { key: 'spot', label: '发现', group: '可爱风', make: createSpotScene },
+  { key: 'greet', label: '打招呼', group: '可爱风', make: createGreetScene },
+  { key: 'puzzled', label: '困惑', group: '可爱风', make: createPuzzledScene },
+  { key: 'delight', label: '惊喜', group: '可爱风', make: createDelightScene },
+  { key: 'frolic', label: '撒欢', group: '可爱风', make: createFrolicScene },
+  { key: 'actcute', label: '卖萌', group: '可爱风', make: createActCuteScene },
+  { key: 'gasp', label: '抽气', group: '可爱风', make: createGaspScene },
+  { key: 'whimper', label: '委屈巴巴', group: '可爱风', make: createWhimperScene },
+  { key: 'doze', label: '打瞌睡', group: '可爱风', make: createDozeScene },
+  { key: 'hungry', label: '饿了', group: '可爱风', make: createHungryScene },
+  { key: 'focus', label: '专注', group: '可爱风', make: createFocusScene },
+  { key: 'tsundere', label: '傲娇', group: '可爱风', make: createTsundereScene },
+  { key: 'smirk', label: '得瑟', group: '可爱风', make: createSmirkScene },
+  { key: 'flinch', label: '躲避', group: '可爱风', make: createFlinchScene },
+  { key: 'blank', label: '呆住', group: '可爱风', make: createBlankScene },
+  { key: 'comforted', label: '被安慰', group: '可爱风', make: createComfortedScene },
+  { key: 'hmph', label: '哼哼', group: '可爱风', make: createHmphScene },
+  { key: 'groove', label: '摇头晃脑', group: '可爱风', make: createGrooveScene },
+  { key: 'blinktwice', label: '眨巴眨巴', group: '可爱风', make: createBlinkTwiceScene },
 
   { key: 'popeyes', label: '爆睁', group: '夸张卡通', make: createPopEyesScene },
   { key: 'jawdrop', label: '下巴掉了', group: '夸张卡通', make: createJawDropScene },
@@ -328,6 +383,8 @@ export default function App() {
   const [deviceHost, setDeviceHost] = useState(() => localStorage.getItem('lark.deviceHost') || '192.168.4.1');
   const [autoKeyframe, setAutoKeyframe] = useState(true);
   const [symmetry, setSymmetry] = useState(false);
+  /** Floyd-Steinberg dithering was implemented in the exporter but never exposed */
+  const [dither, setDither] = useState(false);
   const [leftWidth, setLeftWidth] = useState(saved?.left ?? 240);
   const [rightWidth, setRightWidth] = useState(saved?.right ?? 300);
   const [timelineHeight, setTimelineHeight] = useState(saved?.timeline ?? 200);
@@ -355,13 +412,16 @@ export default function App() {
     );
   }, [leftWidth, rightWidth, timelineHeight]);
 
-  const commit = useCallback((next: Scene, record = true) => {
-    if (record) history.current.push(sceneRef.current);
+  const commit = useCallback((next: Scene, record: boolean | string = true) => {
+    // a string acts as a coalesce key: continuous edits collapse into one undo step
+    if (record !== false) {
+      history.current.push(sceneRef.current, typeof record === 'string' ? record : undefined);
+    }
     setScene(next);
   }, []);
 
   const updateActiveState = useCallback(
-    (fn: (s: LarkState) => LarkState, record = true) => {
+    (fn: (s: LarkState) => LarkState, record: boolean | string = true) => {
       const cur = sceneRef.current;
       const st = getActiveState(cur);
       if (!st) return;
@@ -604,6 +664,63 @@ export default function App() {
     });
   };
 
+  /** snapshot of the active state taken when the composer opens */
+  const composerSnapshot = useRef<LarkState | null>(null);
+
+  const previewRecipe = (recipe: Recipe) => {
+    const cur = sceneRef.current;
+    const st = getActiveState(cur);
+    if (!st) return;
+    if (!composerSnapshot.current) composerSnapshot.current = JSON.parse(JSON.stringify(st)) as LarkState;
+    const { objects, tracks, duration, summary } = composeExpression(recipe, cur.canvas);
+    const next = cloneScene(cur);
+    next.states = next.states.map((s) =>
+      s.id === st.id ? { ...s, objects, tracks, duration } : s,
+    );
+    // one coalesce key for the whole session so previews collapse into a single undo step
+    commit(next, 'composer:preview');
+    selectOnly(null);
+    setSelectedKeyframe(null);
+    setStatus(`组合预览：${summary}`);
+  };
+
+  const applyRecipe = (recipe: Recipe) => {
+    composerSnapshot.current = null;
+    history.current.breakCoalescing();
+    const { summary } = composeExpression(recipe, sceneRef.current.canvas);
+    setStatus(`已应用组合：${summary}`);
+  };
+
+  const cancelRecipe = () => {
+    const snap = composerSnapshot.current;
+    composerSnapshot.current = null;
+    history.current.breakCoalescing();
+    if (!snap) return;
+    const next = cloneScene(sceneRef.current);
+    next.states = next.states.map((s) => (s.id === snap.id ? snap : s));
+    commit(next, false);
+    selectOnly(null);
+    setSelectedKeyframe(null);
+    setStatus('已取消组合，恢复原状态');
+  };
+
+  const addRecipeAsState = (recipe: Recipe) => {
+    // restore what the preview overwrote, then append a fresh state
+    const snap = composerSnapshot.current;
+    const cur = cloneScene(sceneRef.current);
+    if (snap) cur.states = cur.states.map((s) => (s.id === snap.id ? snap : s));
+    composerSnapshot.current = null;
+    history.current.breakCoalescing();
+    const st = composeState(recipe, cur.canvas);
+    cur.states.push(st);
+    cur.activeStateId = st.id;
+    commit(cur);
+    selectOnly(null);
+    setSelectedKeyframe(null);
+    setPlayhead(0);
+    setStatus(`已添加新状态「${st.name}」`);
+  };
+
   const toggleObjectHidden = (id: string) => {
     updateActiveState((st) => {
       const next = cloneState(st);
@@ -798,7 +915,7 @@ export default function App() {
       }
       next = syncSymmetry(next, o, prop);
       return next;
-    });
+    }, `prop:${selectedId}:${prop}`);
   };
 
   const changeAppear = (kind: 'appear' | 'disappear', field: string, value: string | number) => {
@@ -864,7 +981,7 @@ export default function App() {
   const exportGif = async (mode: 'oled' | 'preview') => {
     try {
       setStatus('正在导出 GIF…');
-      const gif = exportSceneGif(sceneRef.current, { mode, fps: mode === 'oled' ? 10 : 16 });
+      const gif = exportSceneGif(sceneRef.current, { mode, fps: mode === 'oled' ? 10 : 16, dither });
       const name = `${sceneRef.current.name || 'emotion'}_${mode}.gif`;
       const buf = toArrayBuffer(gif);
       if (window.larkApi) {
@@ -1117,6 +1234,18 @@ export default function App() {
             items={[
               { kind: 'label', label: '设备用' },
               { label: '导出 OLED GIF', icon: Monitor, onClick: () => void exportGif('oled') },
+              {
+                label: dither ? '抖动：开（灰色出网点）' : '抖动：关（硬阈值）',
+                icon: dither ? Grid2x2Check : Grid2x2X,
+                onClick: () => {
+                  setDither((v) => !v);
+                  setStatus(
+                    dither
+                      ? '已关闭抖动：每个像素按亮度硬判亮/灭'
+                      : '已开启抖动：中间灰会变成网点，可表现第三种明暗',
+                  );
+                },
+              },
               { kind: 'divider' },
               { kind: 'label', label: '预览用' },
               { label: '导出预览 GIF', icon: ImageIcon, onClick: () => void exportGif('preview') },
@@ -1164,6 +1293,12 @@ export default function App() {
               对称
             </button>
           </Tip>
+          <Composer
+            onPreview={previewRecipe}
+            onApply={applyRecipe}
+            onCancel={cancelRecipe}
+            onAddAsState={addRecipeAsState}
+          />
         </div>
 
         <div className="topbar-spacer" />

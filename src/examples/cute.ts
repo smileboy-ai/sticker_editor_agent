@@ -1,5 +1,5 @@
 import { Scene } from '../model/schema';
-import { ANTICIPATE, BOUNCE, CANVAS, SNAP, buildScene, morph, oscillate, track } from './builder';
+import { ANTICIPATE, BOUNCE, SNAP, buildScene, eyeStack, morph, oscillate, track } from './builder';
 import {
   eyeAngry,
   eyeClosed,
@@ -19,41 +19,6 @@ import {
  * the eyes are real morphing paths (not scaled ellipses), and the squash /
  * stretch is pushed far past "tasteful" — 0.3x to 2.2x rather than 0.9x to 1.1x.
  */
-
-const EYE_W = 58;
-const EYE_H = 58;
-const EYE_Y = 34;
-const GAP = 26;
-const LX = CANVAS.w / 2 - GAP / 2 - EYE_W;
-const RX = CANVAS.w / 2 + GAP / 2;
-
-/** white eye + black pupil + white glint — the glint is what makes it read as alive */
-function eyeStack(size = EYE_W, height = EYE_H, y = EYE_Y, pupil = 22, glint = 9) {
-  const px = (ex: number) => ex + size / 2 - pupil / 2;
-  const py = y + height / 2 - pupil / 2;
-  return [
-    { name: 'eye_l', type: 'ellipse' as const, x: LX, y, w: size, h: height, asPath: true },
-    { name: 'eye_r', type: 'ellipse' as const, x: RX, y, w: size, h: height, asPath: true },
-    { name: 'pupil_l', type: 'ellipse' as const, x: px(LX), y: py, w: pupil, h: pupil, props: { color: '#000000' } },
-    { name: 'pupil_r', type: 'ellipse' as const, x: px(RX), y: py, w: pupil, h: pupil, props: { color: '#000000' } },
-    {
-      name: 'glint_l',
-      type: 'ellipse' as const,
-      x: px(LX) + pupil * 0.52,
-      y: py + pupil * 0.12,
-      w: glint,
-      h: glint,
-    },
-    {
-      name: 'glint_r',
-      type: 'ellipse' as const,
-      x: px(RX) + pupil * 0.52,
-      y: py + pupil * 0.12,
-      w: glint,
-      h: glint,
-    },
-  ];
-}
 
 /* ============================================================
    可爱风
@@ -90,9 +55,9 @@ export function createCuteSmileScene(): Scene {
     duration: 2.4,
     objects: [
       ...eyeStack(),
-      { name: 'blush_l', type: 'ellipse', x: 20, y: 92, w: 34, h: 15, props: { opacity: 0 } },
-      { name: 'blush_r', type: 'ellipse', x: 186, y: 92, w: 34, h: 15, props: { opacity: 0 } },
-      { name: 'mouth', type: 'arc', x: 100, y: 100, w: 40, h: 18, asPath: true, props: { flipV: true } },
+      { name: 'blush_l', type: 'ellipse', x: 21, y: 87, w: 36, h: 14, props: { opacity: 0 } },
+      { name: 'blush_r', type: 'ellipse', x: 198, y: 87, w: 36, h: 14, props: { opacity: 0 } },
+      { name: 'mouth', type: 'arc', x: 107, y: 95, w: 43, h: 17, asPath: true, props: { flipV: true } },
     ],
     tracks: (o) => [
       morph(o.eye_l.id, [[0, eyeRound()], [0.5, eyeHappy(), BOUNCE], [1.8, eyeHappy()], [2.4, eyeRound()]]),
@@ -117,7 +82,7 @@ export function createCuteStarEyesScene(): Scene {
     name: '星星眼',
     stateName: '星星眼',
     duration: 2.0,
-    objects: eyeStack(60, 60, 32, 20, 8),
+    objects: eyeStack(64, 57, 30, 21, 9),
     tracks: (o) => [
       // anticipate (shrink) then burst into a star — the dip is what sells the pop
       morph(o.eye_l.id, [[0, eyeRound()], [0.28, eyeSparkle(), SNAP], [1.5, eyeSparkle()], [2.0, eyeRound()]]),
@@ -144,9 +109,9 @@ export function createCuteLoveScene(): Scene {
     stateName: '心动',
     duration: 1.6,
     objects: [
-      ...eyeStack(58, 54, 36, 18, 7),
-      { name: 'blush_l', type: 'ellipse', x: 22, y: 94, w: 30, h: 13, props: { opacity: 0.8 } },
-      { name: 'blush_r', type: 'ellipse', x: 188, y: 94, w: 30, h: 13, props: { opacity: 0.8 } },
+      ...eyeStack(62, 51, 34, 19, 7),
+      { name: 'blush_l', type: 'ellipse', x: 23, y: 89, w: 32, h: 12, props: { opacity: 0.8 } },
+      { name: 'blush_r', type: 'ellipse', x: 201, y: 89, w: 32, h: 12, props: { opacity: 0.8 } },
     ],
     tracks: (o) => [
       morph(o.eye_l.id, [[0, eyeRound()], [0.24, eyeHeart(), BOUNCE], [1.6, eyeHeart()]]),
@@ -172,7 +137,7 @@ export function createCuteCuriousScene(): Scene {
     name: '好奇',
     stateName: '好奇',
     duration: 2.6,
-    objects: eyeStack(56, 56, 34, 22, 9),
+    objects: eyeStack(60, 53, 32, 23, 10),
     tracks: (o) => [
       // deliberately asymmetric — identical eyes are what read as mechanical
       morph(o.eye_l.id, [[0, eyeRound()], [0.6, eyeWide(), BOUNCE], [2.0, eyeWide()], [2.6, eyeRound()]]),
@@ -200,10 +165,10 @@ export function createCuteBegScene(): Scene {
     stateName: '撒娇',
     duration: 2.8,
     objects: [
-      ...eyeStack(62, 62, 30, 28, 11),
-      { name: 'blush_l', type: 'ellipse', x: 18, y: 98, w: 32, h: 14, props: { opacity: 0 } },
-      { name: 'blush_r', type: 'ellipse', x: 190, y: 98, w: 32, h: 14, props: { opacity: 0 } },
-      { name: 'mouth', type: 'arc', x: 106, y: 106, w: 28, h: 14, asPath: true },
+      ...eyeStack(66, 59, 28, 30, 12),
+      { name: 'blush_l', type: 'ellipse', x: 19, y: 93, w: 34, h: 13, props: { opacity: 0 } },
+      { name: 'blush_r', type: 'ellipse', x: 203, y: 93, w: 34, h: 13, props: { opacity: 0 } },
+      { name: 'mouth', type: 'arc', x: 113, y: 101, w: 30, h: 13, asPath: true },
     ],
     tracks: (o) => [
       morph(o.eye_l.id, [[0, eyeRound()], [0.5, eyeWide(), BOUNCE], [2.2, eyeWide()], [2.8, eyeRound()]]),
@@ -232,8 +197,8 @@ export function createCuteGrinScene(): Scene {
     stateName: '傻笑',
     duration: 2.0,
     objects: [
-      ...eyeStack(56, 52, 36, 20, 8),
-      { name: 'mouth', type: 'arc', x: 96, y: 98, w: 48, h: 22, asPath: true, props: { flipV: true } },
+      ...eyeStack(60, 49, 34, 21, 9),
+      { name: 'mouth', type: 'arc', x: 102, y: 93, w: 51, h: 21, asPath: true, props: { flipV: true } },
     ],
     tracks: (o) => [
       morph(o.eye_l.id, [[0, eyeRound()], [0.4, eyeSquint()], [1.6, eyeSquint()], [2.0, eyeRound()]]),
@@ -257,7 +222,7 @@ export function createCuteDrowsyScene(): Scene {
     name: '犯困',
     stateName: '犯困',
     duration: 3.6,
-    objects: eyeStack(56, 56, 34, 22, 9),
+    objects: eyeStack(60, 53, 32, 23, 10),
     tracks: (o) => [
       // three-stage droop, then a snap back awake
       morph(o.eye_l.id, [[0, eyeRound()], [1.2, eyeSquint()], [2.4, eyeClosed()], [3.1, eyeClosed()], [3.3, eyeRound()], [3.6, eyeRound()]]),
@@ -284,7 +249,7 @@ export function createPopEyesScene(): Scene {
     name: '爆睁',
     stateName: '爆睁',
     duration: 1.8,
-    objects: eyeStack(56, 56, 36, 22, 9),
+    objects: eyeStack(60, 53, 34, 23, 10),
     tracks: (o) => [
       morph(o.eye_l.id, [[0, eyeRound()], [0.3, eyeWide()], [1.3, eyeWide()], [1.8, eyeRound()]]),
       morph(o.eye_r.id, [[0, eyeRound()], [0.32, eyeWide()], [1.3, eyeWide()], [1.8, eyeRound()]]),
@@ -314,8 +279,8 @@ export function createJawDropScene(): Scene {
     stateName: '下巴掉了',
     duration: 2.2,
     objects: [
-      ...eyeStack(50, 50, 20, 18, 7),
-      { name: 'mouth', type: 'pill', x: 100, y: 78, w: 40, h: 26 },
+      ...eyeStack(53, 47, 19, 19, 7),
+      { name: 'mouth', type: 'pill', x: 107, y: 74, w: 43, h: 25 },
     ],
     tracks: (o) => [
       morph(o.eye_l.id, [[0, eyeRound()], [0.24, eyeWide()], [1.6, eyeWide()], [2.2, eyeRound()]]),
@@ -339,7 +304,7 @@ export function createDoubleTakeScene(): Scene {
     name: '二次反应',
     stateName: '二次反应',
     duration: 2.6,
-    objects: eyeStack(54, 54, 36, 22, 9),
+    objects: eyeStack(58, 51, 34, 23, 10),
     tracks: (o) => [
       // beat 1: a small flinch. beat 2 (after a dead pause): the real explosion.
       morph(o.eye_l.id, [[0, eyeRound()], [0.2, eyeWide()], [0.5, eyeRound()], [1.1, eyeRound()], [1.3, eyeWide()], [2.2, eyeWide()], [2.6, eyeRound()]]),
@@ -363,7 +328,7 @@ export function createSquashBounceScene(): Scene {
     name: '弹跳压扁',
     stateName: '弹跳',
     duration: 1.6,
-    objects: eyeStack(52, 52, 24, 20, 8),
+    objects: eyeStack(55, 49, 23, 21, 9),
     tracks: (o) => {
       // classic bounce: stretch going up, squash on impact
       const y: import('./builder').KF[] = [[0, 0], [0.34, 52, 'easeIn'], [0.4, 56], [0.5, 52], [0.84, 0, 'easeOut'], [1.18, 52, 'easeIn'], [1.24, 56], [1.34, 52], [1.6, 12]];
@@ -391,7 +356,7 @@ export function createEyeballPopScene(): Scene {
     name: '眼珠飞出',
     stateName: '眼珠飞出',
     duration: 2.0,
-    objects: eyeStack(54, 54, 38, 24, 10),
+    objects: eyeStack(58, 51, 36, 26, 11),
     tracks: (o) => [
       morph(o.eye_l.id, [[0, eyeRound()], [0.3, eyeWide()], [1.4, eyeWide()], [2.0, eyeRound()]]),
       morph(o.eye_r.id, [[0, eyeRound()], [0.3, eyeWide()], [1.4, eyeWide()], [2.0, eyeRound()]]),
@@ -416,7 +381,7 @@ export function createVibrateScene(): Scene {
     name: '抖成残影',
     stateName: '抖动',
     duration: 1.4,
-    objects: eyeStack(52, 52, 40, 20, 8),
+    objects: eyeStack(55, 49, 38, 21, 9),
     tracks: (o) => [
       morph(o.eye_l.id, [[0, eyeRound()], [0.2, eyeWobble()], [0.7, eyeRound()], [1.4, eyeRound()]]),
       morph(o.eye_r.id, [[0, eyeRound()], [0.22, eyeWobble()], [0.72, eyeRound()], [1.4, eyeRound()]]),
@@ -444,9 +409,9 @@ export function createRageScene(): Scene {
     stateName: '怒气',
     duration: 2.0,
     objects: [
-      ...eyeStack(56, 50, 40, 20, 8),
-      { name: 'bolt_l', type: 'bolt', x: 22, y: 12, w: 22, h: 32, asPath: true, props: { opacity: 0 } },
-      { name: 'bolt_r', type: 'bolt', x: 196, y: 12, w: 22, h: 32, asPath: true, props: { opacity: 0 } },
+      ...eyeStack(60, 47, 38, 21, 9),
+      { name: 'bolt_l', type: 'bolt', x: 23, y: 11, w: 23, h: 30, asPath: true, props: { opacity: 0 } },
+      { name: 'bolt_r', type: 'bolt', x: 209, y: 11, w: 23, h: 30, asPath: true, props: { opacity: 0 } },
     ],
     tracks: (o) => [
       morph(o.eye_l.id, [[0, eyeRound()], [0.22, eyeAngry(), SNAP], [1.5, eyeAngry()], [2.0, eyeRound()]]),
@@ -476,10 +441,10 @@ export function createBawlScene(): Scene {
     stateName: '爆哭',
     duration: 2.0,
     objects: [
-      ...eyeStack(54, 54, 34, 22, 9),
-      { name: 'tear_l', type: 'teardrop', x: 56, y: 84, w: 16, h: 24, asPath: true, props: { opacity: 0 } },
-      { name: 'tear_r', type: 'teardrop', x: 168, y: 84, w: 16, h: 24, asPath: true, props: { opacity: 0 } },
-      { name: 'mouth', type: 'ellipse', x: 100, y: 100, w: 40, h: 26 },
+      ...eyeStack(58, 51, 32, 23, 10),
+      { name: 'tear_l', type: 'teardrop', x: 60, y: 80, w: 17, h: 23, asPath: true, props: { opacity: 0 } },
+      { name: 'tear_r', type: 'teardrop', x: 179, y: 80, w: 17, h: 23, asPath: true, props: { opacity: 0 } },
+      { name: 'mouth', type: 'ellipse', x: 107, y: 95, w: 43, h: 25 },
     ],
     tracks: (o) => [
       // eyes collapse into sad slits, then squeeze shut
@@ -510,9 +475,9 @@ export function createSmugFloatScene(): Scene {
     stateName: '得意',
     duration: 2.4,
     objects: [
-      ...eyeStack(56, 52, 40, 20, 8),
-      { name: 'brow_l', type: 'trapezoid', x: 46, y: 22, w: 54, h: 12, asPath: true },
-      { name: 'brow_r', type: 'trapezoid', x: 140, y: 22, w: 54, h: 12, asPath: true },
+      ...eyeStack(60, 49, 38, 21, 9),
+      { name: 'brow_l', type: 'trapezoid', x: 49, y: 21, w: 58, h: 11, asPath: true },
+      { name: 'brow_r', type: 'trapezoid', x: 149, y: 21, w: 58, h: 11, asPath: true },
     ],
     tracks: (o) => [
       morph(o.eye_l.id, [[0, eyeRound()], [0.4, eyeUp()], [1.9, eyeUp()], [2.4, eyeRound()]]),

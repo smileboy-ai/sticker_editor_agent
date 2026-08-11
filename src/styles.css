@@ -1680,6 +1680,75 @@ kbd {
 }
 
 /* ============================================================
+   Expression composer
+   ============================================================ */
+.composer-pop {
+  z-index: 9999;
+  width: 288px;
+  padding: var(--sp-3);
+  background: #1c1e24;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-3);
+  box-shadow: var(--sh-3);
+  animation: menu-in 140ms var(--ease);
+}
+.composer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+.composer-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-hover);
+}
+.composer-hint {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+.composer-row {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: 6px;
+  font-size: var(--fs-base);
+  color: var(--text-dim);
+}
+.composer-row select {
+  width: 100%;
+}
+.composer-slider {
+  display: grid;
+  grid-template-columns: 1fr 18px;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.composer-check {
+  margin: var(--sp-2) 0 var(--sp-3);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+.composer-actions {
+  display: flex;
+  gap: var(--sp-1);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+.composer-actions button:not(.icon-btn) {
+  flex: 1;
+  justify-content: center;
+}
+
+/* ============================================================
    Tooltip
    ============================================================ */
 .tooltip {

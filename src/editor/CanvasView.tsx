@@ -27,7 +27,12 @@ interface Props {
 type DragMode = 'move' | 'resize-br' | 'path-point' | 'path-in' | 'path-out' | null;
 
 const MIN_SCALE = 0.25;
-const MAX_CANVAS_PX = 8192;
+/**
+ * Cap on the canvas backing store's longest edge. 8192 would allow a
+ * 8192x4608x4B = 151 MB surface, which is enough to exhaust GPU memory on
+ * modest hardware; 4096 keeps the worst case near 32 MB.
+ */
+const MAX_CANVAS_PX = 4096;
 const ZOOM_STEPS = [0.5, 1, 2, 4, 8, 16, 32];
 
 interface Guides {
@@ -132,7 +137,11 @@ export function CanvasView({
   } | null>(null);
   const pan = useRef<{ startX: number; startY: number; ox: number; oy: number } | null>(null);
 
-  const maxScale = Math.min(32, MAX_CANVAS_PX / Math.max(scene.canvas.w, scene.canvas.h));
+  // divide by dpr too: the backing store is cssSize * dpr, not cssSize
+  const maxScale = Math.min(
+    32,
+    MAX_CANVAS_PX / Math.max(scene.canvas.w, scene.canvas.h) / Math.max(1, window.devicePixelRatio || 1),
+  );
 
   useEffect(() => {
     setPathPointIndex(null);
@@ -241,8 +250,15 @@ export function CanvasView({
     const cssW = scene.canvas.w * view.scale;
     const cssH = scene.canvas.h * view.scale;
     const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, MAX_CANVAS_PX / Math.max(cssW, cssH)));
-    c.width = Math.max(1, Math.round(cssW * dpr));
-    c.height = Math.max(1, Math.round(cssH * dpr));
+    const bw = Math.max(1, Math.round(cssW * dpr));
+    const bh = Math.max(1, Math.round(cssH * dpr));
+    // Assigning width/height reallocates the backing store even when the value
+    // is unchanged. This effect runs every render, so guard it or playback
+    // churns hundreds of MB per second and eventually kills the renderer.
+    if (c.width !== bw || c.height !== bh) {
+      c.width = bw;
+      c.height = bh;
+    }
     c.style.width = `${cssW}px`;
     c.style.height = `${cssH}px`;
 

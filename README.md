@@ -10,12 +10,20 @@
 [![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#-想参与从这里开始)
 
-**60 个内置表情** · 路径形变 · 贝塞尔缓动 · 洋葱皮 · 对称编辑 · 一键导出 OLED GIF
+<table>
+<tr>
+<td align="center"><img src="public/gif/甜笑_preview.gif" width="230"><br><sub><b>甜笑</b></sub></td>
+<td align="center"><img src="public/gif/撒娇_preview.gif" width="230"><br><sub><b>撒娇</b></sub></td>
+</tr>
+<tr>
+<td align="center"><img src="public/gif/偷看_preview.gif" width="230"><br><sub><b>偷看</b></sub></td>
+<td align="center"><img src="public/gif/委屈巴巴_preview.gif" width="230"><br><sub><b>委屈巴巴</b></sub></td>
+</tr>
+</table>
+
+**84 个内置表情** · 路径形变 · 10 种眼睛构造 · 贝塞尔缓动 · 洋葱皮 · 对称编辑 · 表情组合器
 
 </div>
-
-> [!NOTE]
-> **求一张截图/录屏**：这里最需要一段编辑器实际操作的 GIF。有兴趣的话跑起来录一段发 PR，是最容易也最有价值的第一个贡献。
 
 ---
 
@@ -36,9 +44,30 @@
 | 通用工具的问题 | 这里怎么做 |
 |---|---|
 | 渐变、羽化、抗锯齿在 128 阈值处会被一刀切成噪点 | 颜色选择器**实时显示这个颜色导出后是亮还是灭**，贴近阈值会警告 |
-| 不知道 128×64 上一个 2px 的细节还看不看得见 | 画布 1:1 编辑 + 像素网格 + 可缩放到 32 倍 |
+| 不知道 128×64 上一个 2px 的细节还看不看得见 | 画布 1:1 编辑 + 像素网格 + 可缩放放大 |
 | 表情要成对（左右眼），改一个手动同步另一个 | **对称编辑**：改 `eye_l` 自动镜像到 `eye_r`，关键帧一起写 |
-| 导出后才发现节奏不对 | 洋葱皮叠显前后帧 + 时间轴按物体分组 |
+| 想不出下一个表情长什么样 | **表情组合器**：选眼型/眉毛/嘴/动作/节奏，实时生成 |
+
+---
+
+## 更多效果
+
+<table>
+<tr>
+<td align="center"><img src="public/gif/好奇_preview.gif" width="185"><br><sub>好奇</sub></td>
+<td align="center"><img src="public/gif/傻笑_preview.gif" width="185"><br><sub>傻笑</sub></td>
+<td align="center"><img src="public/gif/犯困_preview.gif" width="185"><br><sub>犯困</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="public/gif/流汗_preview.gif" width="185"><br><sub>流汗</sub></td>
+<td align="center" colspan="2"><sub>还有 78 个在「示例」菜单里<br>可爱风 · 夸张卡通 · 情绪 · 行为动作 · 状态提示</sub></td>
+</tr>
+</table>
+
+> [!IMPORTANT]
+> 上面这些是**编辑器的灰度预览**（`导出预览 GIF`，画布分辨率 256×128）。**设备上的实际效果不是这样** —— 到了 128×64 单色屏，每个像素会按 `luma >= 128` 压成纯亮或纯灭，没有灰阶。要看真实效果请用 `导出 OLED GIF`。
+>
+> 另外 `流汗` 是画布尺寸修正前导出的（240×135），与其余 256×128 的不一致，重新导出即可统一。
 
 ---
 
@@ -79,12 +108,41 @@ npm run dist         # 产物在 release/Lark-Editor-*-portable.exe，约 70MB
 | **属性** | 数值/滑块 · ◆ 打关键帧 · 路径形变（端点+控制柄，Alt 镜像，双击切平滑/直角）· 出现/消失动画 · 视线权重 |
 | **时间轴** | 按物体分组可折叠 · 折叠后仍显示关键帧分布 · 拖动关键帧 · 右键删除 · 「只看选中」 |
 | **缓动** | 8 个预设 + **可拖控制点的贝塞尔曲线编辑器**，Y 轴允许超出 0~1 所以能做过冲回弹 |
-| **导出** | 128×64 二色 GIF89a（≤115KB / 48 帧，可直接放 SD 卡 `/custom_emo/`）· 灰度预览 GIF · GIF→WebM |
+| **导出** | 128×64 二色 GIF89a（≤115KB / 48 帧，可直接放 SD 卡 `/custom_emo/`）· 灰度预览 GIF · GIF→WebM · **Floyd-Steinberg 抖动开关** |
 | **上传** | 填设备 IP，POST 到 `/sdcard/upload`，自动 `reload` + `play` |
 
-**60 个内置示例**，「示例」菜单里分组：可爱风 · 夸张卡通 · 基础情绪 · 更多情绪 · 强表现 · 行为动作 · 状态提示 · 动效示例。
+**84 个内置示例**，「示例」菜单里按组分子菜单：可爱风(32) · 夸张卡通(9) · 基础情绪(6) · 更多情绪(10) · 强表现(4) · 行为动作(5) · 状态提示(10) · 动效示例(7)。
 
 快捷键：`空格` 播放 · `Ctrl+S` 保存 · `Ctrl+Z` 撤销 · `Ctrl+D` 复制 · `方向键` 微调 · `Delete` 删除（支持框选后批量）
+
+### 表情组合器
+
+顶栏「组合器」按钮。选 **眼型**(10) × **眼睛构造**(10) × **眉毛**(6) × **嘴**(7) × **附加**(7) × **动作**(8) × **节奏**(4) × **强度**(1-5)，改任意一项画布立即预览，取消则恢复原样。
+
+生成的是普通 objects + tracks，**完全可编辑**，不是黑盒。强度不只放大幅度，还会切换缓动曲线（低强度平滑 / 高强度过冲）。
+
+### 10 种眼睛构造
+
+单色屏上没有色相可用，能拉开差异的是**结构**——层数、相对尺寸、瞳孔轮廓：
+
+| 样式 | 图层数 | 观感 |
+|---|---|---|
+| 经典 | 6（眼/瞳/高光） | 最有神 |
+| 大瞳 | 6（瞳占 66%） | 只剩白细边，更呆萌 |
+| 环形 | 4（瞳占 78%） | 白色圆环，机械感 |
+| 靶心 | 8（白/黑/白/黑四层同心） | 最复杂 |
+| 双高光 | 8 | 最润，最 kawaii |
+| 纯白 | 2（无瞳） | 配笑眼/星星眼/爱心眼 |
+| 猫眼 | 6（竖长瞳） | 警觉 |
+| 十字瞳 | 4 | 机械 / 发晕 |
+| 像素方瞳 | 6（矩形眼+方瞳） | 复古机器人 |
+| 灰瞳 | 6（`#808080`） | **配合抖动出网点**，见下 |
+
+### 抖动（唯一有意义的"灰"）
+
+导出时颜色按 `luma >= 128` 二值化，所以**做不出彩色，也做不出灰**——除非开抖动。
+
+「导出」菜单里的**抖动开关**启用 Floyd-Steinberg 误差扩散：中间调会变成网点纹理，在 1-bit 屏上模拟出第三种明暗。配合「灰瞳」样式（亮度正好压在 128 阈值上）可以做出半透明瞳孔的观感。
 
 ---
 
@@ -96,9 +154,10 @@ npm run dist         # 产物在 release/Lark-Editor-*-portable.exe，约 70MB
 
 | 任务 | 在哪改 | 说明 |
 |---|---|---|
-| **录一段演示 GIF** | `README.md` | 本项目最缺的东西。跑起来录 10 秒操作即可 |
+| **补更多表情 GIF 到 README** | `public/gif/` | 现在只有 9 个，且缺 OLED 二值版的对比图 |
 | **加新形状** | [`src/runtime/pathMorph.ts`](src/runtime/pathMorph.ts) | 写一个返回 `PathPoint[]`（0..1 归一化）的函数，加进 `SHAPE_PRESETS` 就好。图标/名称/渲染全部自动派生 |
 | **加新眼型** | [`src/examples/eyeShapes.ts`](src/examples/eyeShapes.ts) | 用同样 8 个锚点定义一种新眼形，形变就能平滑过渡 |
+| **加新眼睛构造** | [`src/examples/builder.ts`](src/examples/builder.ts) | `eyeStack` 里加一个 case，组合器下拉自动出现 |
 | **加新示例场景** | [`src/examples/`](src/examples/) | 用 [`builder.ts`](src/examples/builder.ts) 的 `buildScene`/`track`/`morph` 助手，一个场景约 20 行 |
 | **状态列表支持拖拽排序** | [`src/editor/StateList.tsx`](src/editor/StateList.tsx) | 图层面板已经实现了同样的交互，可以照搬 |
 | **未保存退出时提醒** | [`electron/main.ts`](electron/main.ts) | 监听 `close`，脏标记存在渲染进程，需要一次 IPC 往返 |
@@ -107,17 +166,18 @@ npm run dist         # 产物在 release/Lark-Editor-*-portable.exe，约 70MB
 
 | 任务 | 在哪改 | 说明 |
 |---|---|---|
+| **OLED 整帧实时预览** | 新组件 + [`src/export/oledGif.ts`](src/export/oledGif.ts) | 画布旁开一个 128×64 二值化小窗，实时显示导出后的样子。**目前最有价值的一项** —— 现在只有颜色级的亮/灭提示，整体效果仍需导出才知道 |
 | **对齐 / 分布工具** | [`src/App.tsx`](src/App.tsx) + 新面板 | 左对齐、水平居中、等间距、关于画布中心镜像。框选多选已经做好了，缺的是操作 |
 | **多选整组拖动** | [`src/editor/CanvasView.tsx`](src/editor/CanvasView.tsx) | 现在框选后只能批量删除，不能整组移动。需要把 delta 应用到 `selectionIds` 全部成员 |
 | **时间轴框选关键帧** | [`src/editor/Timeline.tsx`](src/editor/Timeline.tsx) | 框选多个关键帧后整体平移 / 缩放节奏，做动画调整时很需要 |
-| **OLED 整帧实时预览** | 新组件 + [`src/export/oledGif.ts`](src/export/oledGif.ts) | 画布旁开一个 128×64 二值化小窗，实时显示导出后的样子。现在只有颜色级的亮/灭提示，整体效果仍需导出才知道 |
-| **场景库改成可导入的 `.lark` 文件** | [`src/examples/`](src/examples/) | 60 个场景现在是 TS 代码。做成资源文件后用户能直接下载单个表情 |
+| **图层组 / 父子层级** | schema + 渲染 + UI | 移动"脸"能带动所有五官。目前每个场景的五官都是平铺的独立物体 |
+| **场景库改成可导入的 `.lark` 文件** | [`src/examples/`](src/examples/) | 84 个场景现在是 TS 代码。做成资源文件后用户能直接下载单个表情 |
 
 ### 硬骨头
 
 | 任务 | 说明 |
 |---|---|
-| **多子路径 / 挖洞形状** | `PathPoint[]` 是单一闭合路径，表示不了圆环（瞳孔高光只能靠叠深色小圆）。需要引擎支持 even-odd 填充的多子路径，牵动 [`render.ts`](src/runtime/render.ts) / [`pathMorph.ts`](src/runtime/pathMorph.ts) / schema |
+| **多子路径 / 挖洞形状** | `PathPoint[]` 是单一闭合路径，表示不了真正的圆环（现在的「环形」眼是靠叠一个黑圆实现的）。需要引擎支持 even-odd 填充，牵动 [`render.ts`](src/runtime/render.ts) / [`pathMorph.ts`](src/runtime/pathMorph.ts) / schema |
 | **Electron 33 → 39 升级** | 当前版本有已知 CVE（advisory 要求 ≥39.8.9，含 ASAR 完整性绕过）。跨 6 个大版本，需要逐项验证 IPC、文件对话框、打包链路 |
 | **macOS / Linux 打包** | 现在只配了 Windows portable。[`package.json`](package.json) 的 `build` 字段需要加 mac/linux target，注意 `electronDist` 那个绕过 EPERM 的技巧是 Windows 特有的 |
 | **导出体积优化** | 48 帧 115KB 是设备侧的硬限制。当前是均匀采样，可以做**帧间差分 + 自适应帧率**，把预算花在动作快的段落 |
@@ -129,7 +189,7 @@ npx tsc --noEmit     # 必须零错误
 npm run build        # 必须通过
 ```
 
-如果你动了 `src/examples/` 下的场景，请跑一下场景校验（见下方「自动校验」），它能抓出**类型检查抓不到**的问题。
+动了 `src/examples/` 或 `src/model/compose.ts` 的话，请跑场景校验（见下方「自动校验」）——它能抓出**类型检查抓不到**的问题。
 
 ---
 
@@ -140,25 +200,32 @@ electron/          Electron 主进程 + preload（原生文件对话框的 IPC�
 src/
   model/
     schema.ts      场景数据结构（.lark 文件格式）、贝塞尔解析
+    compose.ts     表情组合器（配方 -> 场景，纯函数）
     symmetry.ts    对称编辑的镜像规则
-    history.ts     撤销栈
+    history.ts     撤销栈（含连续编辑合并）
   runtime/
     engine.ts      关键帧插值、状态过渡、缓动求值
     render.ts      canvas 渲染（形状/选中框/网格/洋葱皮）
     pathMorph.ts   形状注册表 + 路径插值（形变的核心）
     pathEdit.ts    路径端点/控制柄编辑
-  editor/          各面板 UI（画布、时间轴、图层、属性）
+  editor/          各面板 UI（画布、时间轴、图层、属性、组合器）
   ui/              通用组件（菜单、Tooltip、取色器、缓动曲线编辑器）
   export/
-    oledGif.ts     手写的 GIF89a 1-bit 编码器
+    oledGif.ts     手写的 GIF89a 1-bit 编码器 + Floyd-Steinberg 抖动
     upload.ts      推送到设备
   examples/
-    builder.ts     场景构造助手（写新场景从这里开始）
-    eyeShapes.ts   眼型库
-    *.ts           60 个内置场景
+    builder.ts     场景构造助手 + eyeStack（写新场景从这里开始）
+    eyeShapes.ts   12 种眼型
+    *.ts           84 个内置场景
+public/gif/        README 用的效果预览
+scripts/
+  make-icon.mjs    零依赖生成应用图标
 ```
 
 **`.lark` 工程文件**是 JSON（`version: 1`），含 `canvas` / `states` / `objects` / `tracks` / `look`。
+
+> [!NOTE]
+> `public/` 是 Vite 的静态资源目录，里面的内容**会被复制进 `dist/`，也就是会打进 exe**（当前 337KB）。如果只作文档用，更规范的做法是移到 `docs/` 并改 README 的图片路径。
 
 ---
 
@@ -166,19 +233,22 @@ src/
 
 如果你想找点不那么常规的代码读：
 
-- **[`export/oledGif.ts`](src/export/oledGif.ts) — 手写 GIF89a 编码器**。1-bit 输出、LZW 压缩、控制在 115KB / 48 帧的设备预算内。二值化阈值 `luma = 0.299R+0.587G+0.114B >= 128`，编辑器里的颜色提示读的是同一套逻辑。
+- **[`export/oledGif.ts`](src/export/oledGif.ts) — 手写 GIF89a 编码器**。1-bit 输出、LZW 压缩、Floyd-Steinberg 抖动，控制在 115KB / 48 帧的设备预算内。二值化阈值 `luma = 0.299R+0.587G+0.114B >= 128`，编辑器里的颜色提示读的是同一套逻辑。
 - **[`scripts/make-icon.mjs`](scripts/make-icon.mjs) — 零依赖生成应用图标**。手写 PNG 编码器（IHDR/IDAT/IEND + CRC32 + zlib）再包成多尺寸 ICO 容器，不引入任何图像库。
 - **[`runtime/engine.ts`](src/runtime/engine.ts) 的 `bezierEase`** — 给定 x 求三次贝塞尔的 y，牛顿迭代 + 二分兜底。这是缓动曲线能支持过冲（y 超出 0~1）的原因。
 - **[`runtime/pathMorph.ts`](src/runtime/pathMorph.ts) 的 `lerpPath`** — 两个路径点数不同也能插值（内部自动重采样对齐），所以形变不要求作者手动统一点数。
-- **形状单一数据源** — 加一个形状只需在 `SHAPE_PRESETS` 加一行，调色板、类型图标、名称、默认渲染路径全部派生。（这里以前有个 bug：几何被写了两遍，直接添加的星形和「应用为星形路径」的星形长得不一样。）
+- **[`model/history.ts`](src/model/history.ts) 的合并机制** — 拖一次滑块会触发上百次 `onChange`，每次都深拷贝整个场景压栈。用 coalesce key 把同一手势内的编辑折成一条撤销记录。
+- **形状单一数据源** — 加一个形状只需在 `SHAPE_PRESETS` 加一行，调色板、类型图标、名称、默认渲染路径全部派生。
 
 ### 自动校验
 
-`src/examples/` 下的 60 个场景有一个校验脚本，检查每条轨道 ≥2 个关键帧（**只有 1 个关键帧的轨道不会产生任何动画**，这是最容易犯的错）、时间严格递增且在时长内、属性可动画、物体引用存在、路径关键帧合法。
+`src/examples/` 的 84 个场景和组合器都有校验脚本，检查每条轨道 ≥2 个关键帧（**只有 1 个关键帧的轨道不会产生任何动画**，这是最容易犯的错）、时间严格递增且在时长内、属性可动画、物体引用存在、物体不在画布外、路径关键帧合法。
 
-它抓到过两个 `tsc` 完全放过的错误：
+它抓到过几个 `tsc` 完全放过的错误：
+
 - `o.wave_.id` 拼错 key —— `Record<string, T>` 的索引签名不返回 `undefined`，TS 认为合法，运行时才炸
 - 把 `flipV` 当动画属性 —— 它不在 `AnimatableProp` 里，被 `as` 强转绕过了类型检查
+- 眼睛构造为 `solid`/`ring` 时不生成 `pupil`/`glint` 图层，而轨道仍在引用它们（样式 × 眼型 × 动作 1600 组合穷举才能覆盖）
 
 ---
 
@@ -199,7 +269,7 @@ npm run dist
 - exe **未做代码签名**，SmartScreen 会提示"未知发布者"，需点「更多信息 → 仍要运行」。
 - 重新打包前若上次失败过，先 `rm -rf release`，残留的 `win-unpacked.tmp` 会干扰。
 
-也可以只把 `dist/` 当静态网页发（仅 469KB），但需先把 [`vite.config.ts`](vite.config.ts) 的 `base` 设为 `'./'`，否则 `file://` 打开是白屏；且**「上传到设备」在浏览器里会被拦**（https 页面发 http 请求属混合内容，file:// 则需设备返回 CORS 头），存档会降级为下载。
+也可以只把 `dist/` 当静态网页发（约 800KB），但需先把 [`vite.config.ts`](vite.config.ts) 的 `base` 设为 `'./'`，否则 `file://` 打开是白屏；且**「上传到设备」在浏览器里会被拦**（https 页面发 http 请求属混合内容，file:// 则需设备返回 CORS 头），存档会降级为下载。
 
 ---
 
@@ -207,8 +277,10 @@ npm run dist
 
 - 路径编辑是简化版：创建 path 物体后主要靠端点/控制柄 + frame/scale 变换
 - 不做 ESP 端矢量运行时，设备仍然只播 GIF
-- 单一闭合路径，表示不了挖洞形状（见上方「硬骨头」）
+- 单一闭合路径，表示不了真正的挖洞形状（见「硬骨头」）
+- 没有图层组 / 父子层级，五官都是平铺的独立物体
 - 当前只打包 Windows
+- 内含 Electron 33，有已知 CVE（见「硬骨头」）
 
 ## 许可
 

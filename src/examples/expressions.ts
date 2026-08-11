@@ -12,10 +12,10 @@ export function createSmugScene(): Scene {
     stateName: '得意',
     duration: 2.0,
     objects: [
-      ...eyes(52, 40, 44, 'crescent', true),
-      { name: 'brow_l', type: 'arc', x: 50, y: 26, w: 52, h: 18, asPath: true },
-      { name: 'brow_r', type: 'arc', x: 138, y: 26, w: 52, h: 18, asPath: true },
-      { name: 'mouth', type: 'arc', x: 96, y: 96, w: 48, h: 20, asPath: true, props: { flipV: true } },
+      ...eyes(55, 38, 42, 'crescent', true),
+      { name: 'brow_l', type: 'arc', x: 53, y: 25, w: 55, h: 17, asPath: true },
+      { name: 'brow_r', type: 'arc', x: 147, y: 25, w: 55, h: 17, asPath: true },
+      { name: 'mouth', type: 'arc', x: 102, y: 91, w: 51, h: 19, asPath: true, props: { flipV: true } },
     ],
     tracks: (o) => [
       track(o.eye_l.id, 'rotation.angle', [[0, 0], [0.6, -10, BOUNCE], [1.6, -10], [2.0, 0]]),
@@ -36,9 +36,9 @@ export function createPoutyScene(): Scene {
     stateName: '委屈',
     duration: 2.4,
     objects: [
-      ...eyes(56, 56, 36),
-      ...pupils(24, 56, 56, 36),
-      { name: 'mouth', type: 'arc', x: 100, y: 104, w: 40, h: 16, asPath: true },
+      ...eyes(60, 53, 34),
+      ...pupils(26, 60, 53, 34),
+      { name: 'mouth', type: 'arc', x: 107, y: 99, w: 43, h: 15, asPath: true },
     ],
     tracks: (o) => [
       // trembling: fast small oscillation reads as holding back tears
@@ -61,10 +61,10 @@ export function createShyScene(): Scene {
     stateName: '害羞',
     duration: 2.6,
     objects: [
-      ...eyes(50, 44, 40),
-      ...pupils(18, 50, 44, 40),
-      { name: 'blush_l', type: 'ellipse', x: 30, y: 84, w: 30, h: 14, props: { opacity: 0 } },
-      { name: 'blush_r', type: 'ellipse', x: 180, y: 84, w: 30, h: 14, props: { opacity: 0 } },
+      ...eyes(53, 42, 38),
+      ...pupils(19, 53, 42, 38),
+      { name: 'blush_l', type: 'ellipse', x: 32, y: 80, w: 32, h: 13, props: { opacity: 0 } },
+      { name: 'blush_r', type: 'ellipse', x: 192, y: 80, w: 32, h: 13, props: { opacity: 0 } },
     ],
     tracks: (o) => [
       // eyes glance down and away
@@ -89,9 +89,9 @@ export function createExcitedScene(): Scene {
     stateName: '兴奋',
     duration: 1.2,
     objects: [
-      ...eyes(48, 48, 42),
-      { name: 'star_l', type: 'star', x: 26, y: 22, w: 20, h: 20, asPath: true },
-      { name: 'star_r', type: 'star', x: 194, y: 22, w: 20, h: 20, asPath: true },
+      ...eyes(51, 46, 40),
+      { name: 'star_l', type: 'star', x: 28, y: 21, w: 21, h: 19, asPath: true },
+      { name: 'star_r', type: 'star', x: 207, y: 21, w: 21, h: 19, asPath: true },
     ],
     tracks: (o) => [
       // rapid vertical bounce with squash at the bottom
@@ -116,8 +116,8 @@ export function createSpeechlessScene(): Scene {
     stateName: '无语',
     duration: 2.6,
     objects: [
-      ...eyes(52, 46, 42),
-      { name: 'sweat', type: 'teardrop', x: 190, y: 26, w: 14, h: 20, asPath: true, props: { opacity: 0 } },
+      ...eyes(55, 44, 40),
+      { name: 'sweat', type: 'teardrop', x: 203, y: 25, w: 15, h: 19, asPath: true, props: { opacity: 0 } },
     ],
     tracks: (o) => [
       // eyes flatten into dashes and stay there — the deadpan hold is the joke
@@ -138,9 +138,9 @@ export function createMischiefScene(): Scene {
     stateName: '坏笑',
     duration: 2.2,
     objects: [
-      ...eyes(50, 48, 40),
-      { name: 'brow_r', type: 'trapezoid', x: 136, y: 24, w: 52, h: 12, asPath: true },
-      { name: 'mouth', type: 'arc', x: 92, y: 96, w: 56, h: 22, asPath: true, props: { flipV: true } },
+      ...eyes(53, 46, 38),
+      { name: 'brow_r', type: 'trapezoid', x: 145, y: 23, w: 55, h: 11, asPath: true },
+      { name: 'mouth', type: 'arc', x: 98, y: 91, w: 60, h: 21, asPath: true, props: { flipV: true } },
     ],
     tracks: (o) => [
       // asymmetric squint is what makes it read as scheming
@@ -162,10 +162,10 @@ export function createCryingScene(): Scene {
     duration: 2.0,
     objects: [
       // flipped crescents read as eyes squeezed shut
-      ...eyes(52, 46, 42, 'crescent', true).map((e) => ({ ...e, props: { flipV: true } })),
-      { name: 'tear_l', type: 'teardrop', x: 62, y: 84, w: 13, h: 19, asPath: true, props: { opacity: 0 } },
-      { name: 'tear_r', type: 'teardrop', x: 166, y: 84, w: 13, h: 19, asPath: true, props: { opacity: 0 } },
-      { name: 'mouth', type: 'ellipse', x: 108, y: 100, w: 24, h: 18 },
+      ...eyes(55, 44, 40, 'crescent', true).map((e) => ({ ...e, props: { flipV: true } })),
+      { name: 'tear_l', type: 'teardrop', x: 66, y: 80, w: 14, h: 18, asPath: true, props: { opacity: 0 } },
+      { name: 'tear_r', type: 'teardrop', x: 177, y: 80, w: 14, h: 18, asPath: true, props: { opacity: 0 } },
+      { name: 'mouth', type: 'ellipse', x: 115, y: 95, w: 26, h: 17 },
     ],
     tracks: (o) => [
       // shaking with sobs
@@ -188,8 +188,8 @@ export function createLaughingScene(): Scene {
     stateName: '大笑',
     duration: 1.4,
     objects: [
-      ...eyes(52, 34, 46, 'crescent', true),
-      { name: 'mouth', type: 'ellipse', x: 98, y: 92, w: 44, h: 32 },
+      ...eyes(55, 32, 44, 'crescent', true),
+      { name: 'mouth', type: 'ellipse', x: 105, y: 87, w: 47, h: 30 },
     ],
     tracks: (o) => [
       // whole face bobs on each laugh beat
@@ -210,9 +210,9 @@ export function createScaredScene(): Scene {
     stateName: '害怕',
     duration: 1.8,
     objects: [
-      ...eyes(58, 58, 34),
-      ...pupils(14, 58, 58, 34),
-      { name: 'mouth', type: 'ellipse', x: 110, y: 104, w: 20, h: 14 },
+      ...eyes(62, 55, 32),
+      ...pupils(15, 62, 55, 32),
+      { name: 'mouth', type: 'ellipse', x: 117, y: 99, w: 21, h: 13 },
     ],
     tracks: (o) => [
       // eyes widen, pupils shrink to pinpricks
@@ -237,8 +237,8 @@ export function createWinkScene(): Scene {
     stateName: '眨单眼',
     duration: 1.8,
     objects: [
-      ...eyes(52, 52, 40),
-      { name: 'mouth', type: 'arc', x: 100, y: 98, w: 40, h: 18, asPath: true, props: { flipV: true } },
+      ...eyes(55, 49, 38),
+      { name: 'mouth', type: 'arc', x: 107, y: 93, w: 43, h: 17, asPath: true, props: { flipV: true } },
     ],
     tracks: (o) => [
       // left eye snaps shut and reopens; the right only narrows a little
@@ -260,7 +260,7 @@ export function createLookAroundScene(): Scene {
     name: '左右张望',
     stateName: '张望',
     duration: 3.0,
-    objects: [...eyes(54, 54, 40), ...pupils(22, 54, 54, 40)],
+    objects: [...eyes(58, 51, 38), ...pupils(23, 58, 51, 38)],
     tracks: (o) => [
       // hold at each extreme so it reads as looking, not sliding
       track(o.pupil_l.id, 'translation.x', [[0, 0], [0.5, -13], [1.1, -13], [1.6, 13], [2.2, 13], [2.7, 0], [3.0, 0]]),
@@ -280,7 +280,7 @@ export function createNodScene(): Scene {
     name: '点头',
     stateName: '点头',
     duration: 1.6,
-    objects: [...eyes(52, 52, 38), ...pupils(20, 52, 52, 38)],
+    objects: [...eyes(55, 49, 36), ...pupils(21, 55, 49, 36)],
     tracks: (o) => {
       const down: import('./builder').KF[] = [[0, 0], [0.4, 14, SNAP], [0.8, 0], [1.2, 14, SNAP], [1.6, 0]];
       return [
@@ -302,7 +302,7 @@ export function createShakeScene(): Scene {
     name: '摇头',
     stateName: '摇头',
     duration: 1.8,
-    objects: [...eyes(52, 52, 40), ...pupils(20, 52, 52, 40)],
+    objects: [...eyes(55, 49, 38), ...pupils(21, 55, 49, 38)],
     tracks: (o) => {
       const side = oscillate(1.8, 3, -12, 12);
       return [
@@ -325,8 +325,8 @@ export function createTalkingScene(): Scene {
     stateName: '说话',
     duration: 2.0,
     objects: [
-      ...eyes(48, 48, 36),
-      { name: 'mouth', type: 'ellipse', x: 104, y: 96, w: 32, h: 22 },
+      ...eyes(51, 46, 34),
+      { name: 'mouth', type: 'ellipse', x: 111, y: 91, w: 34, h: 21 },
     ],
     tracks: (o) => [
       // uneven mouth rhythm sounds more like speech than a steady flap
@@ -345,9 +345,9 @@ export function createYawnScene(): Scene {
     stateName: '打哈欠',
     duration: 3.0,
     objects: [
-      ...eyes(50, 50, 34),
-      { name: 'mouth', type: 'ellipse', x: 100, y: 88, w: 40, h: 30 },
-      { name: 'tear_l', type: 'teardrop', x: 44, y: 66, w: 11, h: 16, asPath: true, props: { opacity: 0 } },
+      ...eyes(53, 47, 32),
+      { name: 'mouth', type: 'ellipse', x: 107, y: 83, w: 43, h: 28 },
+      { name: 'tear_l', type: 'teardrop', x: 47, y: 63, w: 12, h: 15, asPath: true, props: { opacity: 0 } },
     ],
     tracks: (o) => [
       // slow open, hold, quick close — that timing is what makes a yawn a yawn
@@ -373,10 +373,10 @@ export function createWifiScene(): Scene {
     stateName: '连接中',
     duration: 1.8,
     objects: [
-      { name: 'dot', type: 'ellipse', x: 114, y: 96, w: 12, h: 12 },
-      { name: 'arc_1', type: 'arc', x: 100, y: 74, w: 40, h: 24, asPath: true },
-      { name: 'arc_2', type: 'arc', x: 86, y: 56, w: 68, h: 34, asPath: true },
-      { name: 'arc_3', type: 'arc', x: 72, y: 36, w: 96, h: 46, asPath: true },
+      { name: 'dot', type: 'ellipse', x: 122, y: 91, w: 13, h: 11 },
+      { name: 'arc_1', type: 'arc', x: 107, y: 70, w: 43, h: 23, asPath: true },
+      { name: 'arc_2', type: 'arc', x: 92, y: 53, w: 73, h: 32, asPath: true },
+      { name: 'arc_3', type: 'arc', x: 77, y: 34, w: 102, h: 44, asPath: true },
     ],
     tracks: (o) => [
       // staggered fade-in, then all reset — the classic connecting sweep
@@ -396,10 +396,10 @@ export function createSuccessScene(): Scene {
     stateName: '成功',
     duration: 1.8,
     objects: [
-      ...eyes(46, 30, 40, 'crescent', true),
+      ...eyes(49, 28, 38, 'crescent', true),
       // a check mark built from two rotated bars
-      { name: 'tick_short', type: 'rect', x: 96, y: 86, w: 18, h: 9, props: { rotation: { anchorX: 0.5, anchorY: 0.5, angle: 45 } } },
-      { name: 'tick_long', type: 'rect', x: 108, y: 78, w: 34, h: 9, props: { rotation: { anchorX: 0.5, anchorY: 0.5, angle: -45 } } },
+      { name: 'tick_short', type: 'rect', x: 102, y: 82, w: 19, h: 9, props: { rotation: { anchorX: 0.5, anchorY: 0.5, angle: 45 } } },
+      { name: 'tick_long', type: 'rect', x: 115, y: 74, w: 36, h: 9, props: { rotation: { anchorX: 0.5, anchorY: 0.5, angle: -45 } } },
     ],
     tracks: (o) => [
       // the tick draws on: short stroke first, then the long one
@@ -420,9 +420,9 @@ export function createErrorScene(): Scene {
     stateName: '错误',
     duration: 1.6,
     objects: [
-      { name: 'eye_l', type: 'cross', x: 56, y: 44, w: 40, h: 40, asPath: true },
-      { name: 'eye_r', type: 'cross', x: 144, y: 44, w: 40, h: 40, asPath: true },
-      { name: 'mouth', type: 'rect', x: 104, y: 102, w: 32, h: 8 },
+      { name: 'eye_l', type: 'cross', x: 60, y: 42, w: 43, h: 38, asPath: true },
+      { name: 'eye_r', type: 'cross', x: 154, y: 42, w: 43, h: 38, asPath: true },
+      { name: 'mouth', type: 'rect', x: 111, y: 97, w: 34, h: 8 },
     ],
     tracks: (o) => [
       // hard on/off flashes read as an alarm on a 1-bit panel
@@ -442,9 +442,9 @@ export function createOverheatScene(): Scene {
     stateName: '过热',
     duration: 2.2,
     objects: [
-      ...eyes(46, 34, 48),
-      { name: 'wave_1', type: 'wave', x: 74, y: 96, w: 40, h: 18, asPath: true },
-      { name: 'wave_2', type: 'wave', x: 126, y: 96, w: 40, h: 18, asPath: true },
+      ...eyes(49, 32, 46),
+      { name: 'wave_1', type: 'wave', x: 79, y: 91, w: 43, h: 17, asPath: true },
+      { name: 'wave_2', type: 'wave', x: 134, y: 91, w: 43, h: 17, asPath: true },
     ],
     tracks: (o) => [
       // heat waves drift upward and fade, staggered
@@ -466,8 +466,8 @@ export function createMuteScene(): Scene {
     stateName: '静音',
     duration: 2.0,
     objects: [
-      ...eyes(44, 40, 40),
-      { name: 'wave', type: 'wave', x: 84, y: 88, w: 72, h: 24, asPath: true },
+      ...eyes(47, 38, 38),
+      { name: 'wave', type: 'wave', x: 90, y: 83, w: 77, h: 23, asPath: true },
       {
         name: 'slash',
         type: 'rect',
@@ -495,7 +495,7 @@ export function createIdleBreathScene(): Scene {
     name: '待机呼吸',
     stateName: '待机',
     duration: 4.0,
-    objects: [...eyes(52, 52, 40), ...pupils(20, 52, 52, 40)],
+    objects: [...eyes(55, 49, 38), ...pupils(21, 55, 49, 38)],
     tracks: (o) => [
       // very slow, low-amplitude — a screen that looks alive without demanding attention
       track(o.eye_l.id, 'scale.y', [[0, 1], [2.0, 0.9], [4.0, 1]]),
@@ -518,10 +518,10 @@ export function createDashScene(): Scene {
     stateName: '冲刺',
     duration: 1.0,
     objects: [
-      ...eyes(44, 40, 44),
-      { name: 'line_1', type: 'pill', x: 176, y: 40, w: 40, h: 6 },
-      { name: 'line_2', type: 'pill', x: 176, y: 62, w: 30, h: 6 },
-      { name: 'line_3', type: 'pill', x: 176, y: 84, w: 36, h: 6 },
+      ...eyes(47, 38, 42),
+      { name: 'line_1', type: 'pill', x: 188, y: 38, w: 43, h: 6 },
+      { name: 'line_2', type: 'pill', x: 188, y: 59, w: 32, h: 6 },
+      { name: 'line_3', type: 'pill', x: 188, y: 80, w: 38, h: 6 },
     ],
     tracks: (o) => [
       // lines sweep past on offset phases to imply speed
@@ -544,8 +544,8 @@ export function createScanScene(): Scene {
     stateName: '扫描',
     duration: 2.0,
     objects: [
-      ...eyes(48, 48, 42),
-      { name: 'beam', type: 'rect', x: 20, y: 30, w: 200, h: 5 },
+      ...eyes(51, 46, 40),
+      { name: 'beam', type: 'rect', x: 21, y: 28, w: 213, h: 5 },
     ],
     tracks: (o) => [
       track(o.beam.id, 'translation.y', [[0, 0], [1.0, 74], [2.0, 0]], 'linear'),
@@ -566,8 +566,8 @@ export function createMorphCycleScene(): Scene {
     stateName: '形变',
     duration: 3.0,
     objects: [
-      { name: 'eye_l', type: 'ellipse', x: 50, y: 38, w: 54, h: 54, asPath: true },
-      { name: 'eye_r', type: 'ellipse', x: 136, y: 38, w: 54, h: 54, asPath: true },
+      { name: 'eye_l', type: 'ellipse', x: 53, y: 36, w: 58, h: 51, asPath: true },
+      { name: 'eye_r', type: 'ellipse', x: 145, y: 36, w: 58, h: 51, asPath: true },
     ],
     tracks: (o) => [
       // scale pulses mark each morph beat; add path keyframes in the editor to extend

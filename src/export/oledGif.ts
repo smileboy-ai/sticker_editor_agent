@@ -215,10 +215,18 @@ export function exportSceneGif(scene: Scene, options: ExportOptions): Uint8Array
     const resolved = resolveObjects(state, t, scene.look, null);
     renderScene(ctx, srcW, srcH, resolved, { showHandles: false, background: '#000000' });
 
-    sctx.imageSmoothingEnabled = false;
+    // Smooth downscale, then threshold. Nearest-neighbour at ~0.5x drops every
+    // other row/column outright, so thin strokes vanish instead of going grey —
+    // averaging first lets them survive as mid-tones the threshold can judge.
+    sctx.imageSmoothingEnabled = true;
+    sctx.imageSmoothingQuality = 'high';
     sctx.fillStyle = '#000';
     sctx.fillRect(0, 0, outW, outH);
-    sctx.drawImage(off, 0, 0, outW, outH);
+    // preserve aspect ratio: letterbox rather than stretch the artwork
+    const fit = Math.min(outW / srcW, outH / srcH);
+    const dw = Math.max(1, Math.round(srcW * fit));
+    const dh = Math.max(1, Math.round(srcH * fit));
+    sctx.drawImage(off, Math.floor((outW - dw) / 2), Math.floor((outH - dh) / 2), dw, dh);
     const img = sctx.getImageData(0, 0, outW, outH);
 
     if (options.mode === 'oled') {

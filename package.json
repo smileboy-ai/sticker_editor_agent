@@ -26,7 +26,8 @@
       "dist/**/*",
       "dist-electron/**/*",
       "!**/*.map",
-      "!node_modules/**/*"
+      "!node_modules/**/*",
+      "!dist/gif/**"
     ],
     "win": {
       "icon": "build/icon.ico",
