@@ -156,6 +156,56 @@ npm run dist         # 产物在 release/Lark-Editor-*-portable.exe，约 70MB
 
 ---
 
+## 用 AI 生成表情
+
+场景不必写 TypeScript。有一层**人类/AI 可写的模板格式**（JSON），导入即播放。
+
+```bash
+npm run ai-guide     # 生成 docs/AI-TEMPLATE-GUIDE.md
+```
+
+把 [`docs/AI-TEMPLATE-GUIDE.md`](docs/AI-TEMPLATE-GUIDE.md) **整个粘给 AI**，然后描述你想要的表情。AI 输出的 JSON 存成文件，编辑器里「文件 → 导入模板」（或直接用「打开」，会自动识别格式）。
+
+那份文档里的形状名、可动画属性、缓动曲线**全部由 `npm run ai-guide` 从源码提取**，不是手写的——否则加一个形状就会和实现脱节，AI 会生成加载器拒绝的值。
+
+### 为什么不直接让 AI 写 `.lark`
+
+`.lark` 是机器格式：完整、带 id、不省略默认值。同一个「思考」场景：
+
+| 格式 | 行数 | 字节 |
+|---|---|---|
+| `.lark` | 348 | 7857 |
+| 模板 | **97** | **1554** |
+
+单个物体在 `.lark` 里占 45 行，其中 40 行是 `transform3D` / `appear` / `disappear` 这类默认值。模板用名字引用物体、关键帧写成 `[时间, 数值]` 元组、省略一切默认值。
+
+示例模板见 [`templates/`](templates/)，都是从内置场景导出的，可以直接改：
+
+```json
+{
+  "format": "lark-template",
+  "name": "眨眼",
+  "duration": 3.0,
+  "objects": [
+    { "name": "eye_l", "at": [58, 34], "size": [62, 55] },
+    { "name": "eye_r", "at": [136, 34], "size": [62, 55] }
+  ],
+  "tracks": [
+    { "on": ["eye_l", "eye_r"], "prop": "scale.y",
+      "keys": [[0, 1], [1.6, 1], [1.72, 0.12], [1.86, 1, "cubic-bezier(0.34,1.56,0.64,1)"], [3.0, 1]] }
+  ]
+}
+```
+
+### 反向：编辑器 → 模板
+
+「导出为模板 JSON」把当前场景转成模板，方便**先可视化调好、再交给 AI 改**，或者作为 few-shot 示例喂给 AI。106 个内置场景全部通过了 `场景 → 模板 → 场景` 的往返一致性测试。
+
+> [!TIP]
+> 导入报错会指出**精确位置**，例如 `states[0].tracks[2]: keys 至少需要 2 个关键帧`。把报错原文发回给 AI，它能直接定位修好。
+
+---
+
 ## 🙋 想参与？从这里开始
 
 下面每一项都标了**具体文件**和**难度**，不用先读懂整个项目。挑一个感兴趣的开 issue 说一声就行。
@@ -181,7 +231,7 @@ npm run dist         # 产物在 release/Lark-Editor-*-portable.exe，约 70MB
 | **多选整组拖动** | [`src/editor/CanvasView.tsx`](src/editor/CanvasView.tsx) | 现在框选后只能批量删除，不能整组移动。需要把 delta 应用到 `selectionIds` 全部成员 |
 | **时间轴框选关键帧** | [`src/editor/Timeline.tsx`](src/editor/Timeline.tsx) | 框选多个关键帧后整体平移 / 缩放节奏，做动画调整时很需要 |
 | **图层组 / 父子层级** | schema + 渲染 + UI | 移动"脸"能带动所有五官。目前每个场景的五官都是平铺的独立物体 |
-| **场景库改成可导入的 `.lark` 文件** | [`src/examples/`](src/examples/) | 106 个场景现在是 TS 代码。做成资源文件后用户能直接下载单个表情 |
+| **内置场景批量导出为模板** | [`src/model/template.ts`](src/model/template.ts) | 模板格式已就绪，缺一个"把 106 个场景一次导出到 templates/"的入口 |
 
 ### 硬骨头
 
@@ -210,6 +260,7 @@ electron/          Electron 主进程 + preload（原生文件对话框的 IPC�
 src/
   model/
     schema.ts      场景数据结构（.lark 文件格式）、贝塞尔解析
+    template.ts    人类/AI 可写的模板格式（展开 + 反向提取）
     compose.ts     表情组合器（配方 -> 场景，纯函数）
     symmetry.ts    对称编辑的镜像规则
     history.ts     撤销栈（含连续编辑合并）
@@ -229,8 +280,12 @@ src/
     minimal.ts     极简几何（无五官）
     *.ts           106 个内置场景
 public/gif/        README 用的效果预览
+docs/
+  AI-TEMPLATE-GUIDE.md  粘给 AI 的模板规格（由脚本从源码生成）
+templates/         示例模板 JSON
 scripts/
   make-icon.mjs    零依赖生成应用图标
+  gen-ai-guide.mjs 从源码提取枚举生成 AI 指南
 ```
 
 **`.lark` 工程文件**是 JSON（`version: 1`），含 `canvas` / `states` / `objects` / `tracks` / `look`。

@@ -74,6 +74,18 @@ ipcMain.handle('dialog:saveLark', async (_e, payload: { content: string; filePat
   return { filePath };
 });
 
+ipcMain.handle('dialog:saveJson', async (_e, payload: { content: string; defaultName: string }) => {
+  const result = await dialog.showSaveDialog({
+    title: '导出模板',
+    filters: [{ name: 'JSON 模板', extensions: ['json'] }],
+    defaultPath: payload.defaultName || 'template.json',
+  });
+  if (result.canceled || !result.filePath) return null;
+  const filePath = result.filePath.endsWith('.json') ? result.filePath : `${result.filePath}.json`;
+  fs.writeFileSync(filePath, payload.content, 'utf-8');
+  return { filePath };
+});
+
 ipcMain.handle('dialog:saveGif', async (_e, payload: { buffer: ArrayBuffer; defaultName: string }) => {
   const result = await dialog.showSaveDialog({
     title: '导出 GIF',

@@ -149,6 +149,13 @@ import { Timeline, SelectedKeyframe } from './editor/Timeline';
 import { Splitter } from './editor/Splitter';
 import { Composer } from './editor/Composer';
 import { Recipe, composeExpression, composeState } from './model/compose';
+import {
+  TEMPLATE_FORMAT,
+  TemplateError,
+  expandTemplate,
+  sceneToTemplate,
+  stringifyTemplate,
+} from './model/template';
 import { exportSceneGif } from './export/oledGif';
 import { convertGifToWebm, downloadBlob } from './export/gifToVideo';
 import { uploadEmotionGif } from './export/upload';
@@ -199,6 +206,8 @@ import {
   X,
   Zap,
   Droplet,
+  FileDown,
+  FileJson,
   FilePlus,
   Film,
   FolderOpen,
@@ -1005,19 +1014,63 @@ export default function App() {
     });
   };
 
+  /**
+   * Accepts either a full .lark scene or a hand/AI-authored template. Templates
+   * are recognised by their `format` marker, or by states lacking ids (the
+   * machine format always has them).
+   */
+  const parseAnyScene = (text: string): Scene => {
+    let data: unknown;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      throw new Error(`不是合法的 JSON：${(e as Error).message}`);
+    }
+    const d = data as Record<string, unknown>;
+    const looksLikeTemplate =
+      d.format === TEMPLATE_FORMAT ||
+      (Array.isArray(d.objects) && !d.states) ||
+      (Array.isArray(d.states) && !(d.states[0] as Record<string, unknown>)?.id);
+    return looksLikeTemplate ? expandTemplate(data) : parseScene(text);
+  };
+
+  const exportTemplate = async () => {
+    try {
+      const tpl = sceneToTemplate(sceneRef.current);
+      const text = stringifyTemplate(tpl);
+      const name = `${sceneRef.current.name || 'template'}.json`;
+      if (window.larkApi?.saveJson) {
+        const res = await window.larkApi.saveJson(text, name);
+        setStatus(res ? `已导出模板 ${res.filePath}（${text.length} 字节）` : '已取消导出');
+      } else {
+        const blob = new Blob([text], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        a.click();
+        setStatus(`已下载模板 ${name}`);
+      }
+    } catch (e) {
+      setStatus(`导出模板失败：${String(e)}`);
+    }
+  };
+
   const openScene = async () => {
     if (window.larkApi) {
       const res = await window.larkApi.openLark();
       if (!res) return;
       try {
-        const sc = parseScene(res.content);
+        const sc = parseAnyScene(res.content);
         history.current.clear();
         setScene(sc);
         setFilePath(res.filePath);
         selectOnly(null);
+        setSelectedKeyframe(null);
+        setPlayhead(0);
         setStatus(`已打开 ${res.filePath}`);
       } catch (e) {
-        setStatus(String(e));
+        // TemplateError carries the exact path, e.g. states[0].tracks[2]
+        setStatus(e instanceof TemplateError ? `模板有问题 — ${e.message}` : String(e));
       }
     } else {
       const input = document.createElement('input');
@@ -1027,10 +1080,17 @@ export default function App() {
         const f = input.files?.[0];
         if (!f) return;
         const text = await f.text();
-        setScene(parseScene(text));
-        setFilePath(f.name);
-        history.current.clear();
-        setStatus(`已打开 ${f.name}`);
+        try {
+          setScene(parseAnyScene(text));
+          setFilePath(f.name);
+          history.current.clear();
+          selectOnly(null);
+          setSelectedKeyframe(null);
+          setPlayhead(0);
+          setStatus(`已打开 ${f.name}`);
+        } catch (e) {
+          setStatus(e instanceof TemplateError ? `模板有问题 — ${e.message}` : String(e));
+        }
       };
       input.click();
     }
@@ -1263,6 +1323,14 @@ export default function App() {
               { label: '打开…', icon: FolderOpen, shortcut: 'Ctrl+O', onClick: () => void openScene() },
               { label: '保存', icon: Save, shortcut: 'Ctrl+S', onClick: () => void saveScene(false) },
               { label: '另存为…', icon: SaveAll, onClick: () => void saveScene(true) },
+              { kind: 'divider' },
+              { kind: 'label', label: 'AI 模板' },
+              {
+                label: '导入模板…（同「打开」）',
+                icon: FileJson,
+                onClick: () => void openScene(),
+              },
+              { label: '导出为模板 JSON…', icon: FileDown, onClick: () => void exportTemplate() },
               { kind: 'divider' },
               { label: '新建空白场景', icon: FilePlus, onClick: () => loadExample('empty') },
             ]}

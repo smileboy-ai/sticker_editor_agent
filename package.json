@@ -13,7 +13,8 @@
     "preview": "vite preview",
     "start": "electron .",
     "icon": "node scripts/make-icon.mjs",
-    "dist": "npm run icon && vite build && electron-builder --win portable"
+    "dist": "npm run icon && vite build && electron-builder --win portable",
+    "ai-guide": "node scripts/gen-ai-guide.mjs"
   },
   "build": {
     "appId": "com.lark.emotion.editor",
@@ -35,7 +36,9 @@
       "target": [
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },
