@@ -2,7 +2,8 @@
   "name": "lark-editor",
   "version": "1.0.0",
   "description": "Vector animation editor for embedded OLED (Lark-like)",
-  "author": "Lark Editor",
+  "author": "smileboy-ai",
+  "license": "MIT",
   "main": "dist-electron/main.js",
   "private": true,
   "scripts": {
