@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "name": "Blink",
+  "canvas": { "w": 240, "h": 135 },
+  "look": { "x": 0, "y": 0 },
+  "activeStateId": "state_blink",
+  "states": [
+    {
+      "id": "state_blink",
+      "name": "neutral",
+      "duration": 1.5,
+      "transition": { "duration": 0.3, "curve": "easeInOut" },
+      "objects": [
+        {
+          "id": "obj_eye_l",
+          "name": "eye_l",
+          "type": "ellipse",
+          "props": {
+            "opacity": 1,
+            "color": "#f5f5f5",
+            "frame": { "x": 48, "y": 42, "w": 52, "h": 52 },
+            "scale": { "x": 1, "y": 1 },
+            "translation": { "x": 0, "y": 0 },
+            "rotation": { "anchorX": 0.5, "anchorY": 0.5, "angle": 0 },
+            "transform3D": { "anchorX": 0.5, "anchorY": 0.5, "pivotX": 0, "pivotY": 0, "angle": 0 },
+            "appear": { "type": "fadeScale", "duration": 0.25, "curve": "easeOut" },
+            "disappear": { "type": "fadeScale", "duration": 0.25, "curve": "easeIn" },
+            "lookWeight": 1,
+            "flipH": false,
+            "flipV": false
+          }
+        },
+        {
+          "id": "obj_eye_r",
+          "name": "eye_r",
+          "type": "ellipse",
+          "props": {
+            "opacity": 1,
+            "color": "#f5f5f5",
+            "frame": { "x": 140, "y": 42, "w": 52, "h": 52 },
+            "scale": { "x": 1, "y": 1 },
+            "translation": { "x": 0, "y": 0 },
+            "rotation": { "anchorX": 0.5, "anchorY": 0.5, "angle": 0 },
+            "transform3D": { "anchorX": 0.5, "anchorY": 0.5, "pivotX": 0, "pivotY": 0, "angle": 0 },
+            "appear": { "type": "fadeScale", "duration": 0.25, "curve": "easeOut" },
+            "disappear": { "type": "fadeScale", "duration": 0.25, "curve": "easeIn" },
+            "lookWeight": 1,
+            "flipH": false,
+            "flipV": false
+          }
+        }
+      ],
+      "tracks": [
+        {
+          "objectId": "obj_eye_l",
+          "prop": "scale.y",
+          "keyframes": [
+            { "t": 0, "value": 1, "curve": "easeInOut" },
+            { "t": 0.7, "value": 1, "curve": "easeIn" },
+            { "t": 0.82, "value": 0.08, "curve": "easeOut" },
+            { "t": 0.95, "value": 1, "curve": "linear" },
+            { "t": 1.5, "value": 1, "curve": "linear" }
+          ]
+        },
+        {
+          "objectId": "obj_eye_r",
+          "prop": "scale.y",
+          "keyframes": [
+            { "t": 0, "value": 1, "curve": "easeInOut" },
+            { "t": 0.7, "value": 1, "curve": "easeIn" },
+            { "t": 0.82, "value": 0.08, "curve": "easeOut" },
+            { "t": 0.95, "value": 1, "curve": "linear" },
+            { "t": 1.5, "value": 1, "curve": "linear" }
+          ]
+        }
+      ]
+    }
+  ]
+}

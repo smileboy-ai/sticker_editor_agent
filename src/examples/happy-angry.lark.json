@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "name": "Happy Angry",
+  "canvas": { "w": 240, "h": 135 },
+  "look": { "x": 0, "y": 0 },
+  "activeStateId": "state_happy",
+  "states": [
+    {
+      "id": "state_happy",
+      "name": "happy",
+      "duration": 1.2,
+      "transition": { "duration": 0.4, "curve": "easeInOut" },
+      "objects": [
+        {
+          "id": "eye_l_h",
+          "name": "eye_l",
+          "type": "ellipse",
+          "props": {
+            "opacity": 1,
+            "color": "#ffffff",
+            "frame": { "x": 50, "y": 48, "w": 48, "h": 48 },
+            "scale": { "x": 1, "y": 0.55 },
+            "translation": { "x": 0, "y": 0 },
+            "rotation": { "anchorX": 0.5, "anchorY": 0.5, "angle": -8 },
+            "transform3D": { "anchorX": 0.5, "anchorY": 0.5, "pivotX": 0, "pivotY": 0, "angle": 0 },
+            "appear": { "type": "fadeScale", "duration": 0.25, "curve": "easeOut" },
+            "disappear": { "type": "fadeScale", "duration": 0.25, "curve": "easeIn" },
+            "lookWeight": 1,
+            "flipH": false,
+            "flipV": false
+          }
+        },
+        {
+          "id": "eye_r_h",
+          "name": "eye_r",
+          "type": "ellipse",
+          "props": {
+            "opacity": 1,
+            "color": "#ffffff",
+            "frame": { "x": 142, "y": 48, "w": 48, "h": 48 },
+            "scale": { "x": 1, "y": 0.55 },
+            "translation": { "x": 0, "y": 0 },
+            "rotation": { "anchorX": 0.5, "anchorY": 0.5, "angle": 8 },
+            "transform3D": { "anchorX": 0.5, "anchorY": 0.5, "pivotX": 0, "pivotY": 0, "angle": 0 },
+            "appear": { "type": "fadeScale", "duration": 0.25, "curve": "easeOut" },
+            "disappear": { "type": "fadeScale", "duration": 0.25, "curve": "easeIn" },
+            "lookWeight": 1,
+            "flipH": false,
+            "flipV": false
+          }
+        }
+      ],
+      "tracks": []
+    },
+    {
+      "id": "state_angry",
+      "name": "angry",
+      "duration": 1.0,
+      "transition": { "duration": 0.35, "curve": "easeInOut" },
+      "objects": [
+        {
+          "id": "eye_l_a",
+          "name": "eye_l",
+          "type": "ellipse",
+          "props": {
+            "opacity": 1,
+            "color": "#ffe8e8",
+            "frame": { "x": 50, "y": 48, "w": 48, "h": 48 },
+            "scale": { "x": 1.05, "y": 0.85 },
+            "translation": { "x": 0, "y": 0 },
+            "rotation": { "anchorX": 0.5, "anchorY": 0.5, "angle": 0 },
+            "transform3D": { "anchorX": 0.5, "anchorY": 0.5, "pivotX": 0, "pivotY": 0, "angle": 0 },
+            "appear": { "type": "fadeScale", "duration": 0.25, "curve": "easeOut" },
+            "disappear": { "type": "fadeScale", "duration": 0.25, "curve": "easeIn" },
+            "lookWeight": 1,
+            "flipH": false,
+            "flipV": false
+          }
+        },
+        {
+          "id": "eye_r_a",
+          "name": "eye_r",
+          "type": "ellipse",
+          "props": {
+            "opacity": 1,
+            "color": "#ffe8e8",
+            "frame": { "x": 142, "y": 48, "w": 48, "h": 48 },
+            "scale": { "x": 1.05, "y": 0.85 },
+            "translation": { "x": 0, "y": 0 },
+            "rotation": { "anchorX": 0.5, "anchorY": 0.5, "angle": 0 },
+            "transform3D": { "anchorX": 0.5, "anchorY": 0.5, "pivotX": 0, "pivotY": 0, "angle": 0 },
+            "appear": { "type": "fadeScale", "duration": 0.25, "curve": "easeOut" },
+            "disappear": { "type": "fadeScale", "duration": 0.25, "curve": "easeIn" },
+            "lookWeight": 1,
+            "flipH": false,
+            "flipV": false
+          }
+        },
+        {
+          "id": "brow_l",
+          "name": "brow_l",
+          "type": "rect",
+          "props": {
+            "opacity": 1,
+            "color": "#ffffff",
+            "frame": { "x": 48, "y": 28, "w": 52, "h": 8 },
+            "scale": { "x": 1, "y": 1 },
+            "translation": { "x": 0, "y": 0 },
+            "rotation": { "anchorX": 0.5, "anchorY": 0.5, "angle": 18 },
+            "transform3D": { "anchorX": 0.5, "anchorY": 0.5, "pivotX": 0, "pivotY": 0, "angle": 0 },
+            "appear": { "type": "fadeScale", "duration": 0.2, "curve": "easeOut" },
+            "disappear": { "type": "fade", "duration": 0.2, "curve": "easeIn" },
+            "lookWeight": 0,
+            "flipH": false,
+            "flipV": false
+          }
+        },
+        {
+          "id": "brow_r",
+          "name": "brow_r",
+          "type": "rect",
+          "props": {
+            "opacity": 1,
+            "color": "#ffffff",
+            "frame": { "x": 140, "y": 28, "w": 52, "h": 8 },
+            "scale": { "x": 1, "y": 1 },
+            "translation": { "x": 0, "y": 0 },
+            "rotation": { "anchorX": 0.5, "anchorY": 0.5, "angle": -18 },
+            "transform3D": { "anchorX": 0.5, "anchorY": 0.5, "pivotX": 0, "pivotY": 0, "angle": 0 },
+            "appear": { "type": "fadeScale", "duration": 0.2, "curve": "easeOut" },
+            "disappear": { "type": "fade", "duration": 0.2, "curve": "easeIn" },
+            "lookWeight": 0,
+            "flipH": false,
+            "flipV": false
+          }
+        }
+      ],
+      "tracks": []
+    }
+  ]
+}
