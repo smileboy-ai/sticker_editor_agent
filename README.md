@@ -1,124 +1,222 @@
-# Lark – Vector Animation Editor
+<div align="center">
 
-面向机器狗 **128×64 单色 OLED** 的桌面矢量动画编辑器（功能对齐 [Lil Guy Lark](https://hesjustalittleguy.com/lark/)：States / Objects / Keyframes / 状态过渡 / LOOK / 伪 3D）。
+# Lark Editor
 
-设备端仍播放 GIF；本工具在电脑上编辑矢量，再导出 OLED GIF 或上传到狗。
+**给机器狗做表情的矢量动画编辑器** — 在电脑上画，导出成 128×64 单色 OLED 能播的 GIF
 
-## 环境
+[![Electron](https://img.shields.io/badge/Electron-33-47848F?logo=electron&logoColor=white)](https://www.electronjs.org/)
+[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#-想参与从这里开始)
 
-- Node.js 18+
-- Windows / macOS / Linux（推荐 Electron 桌面壳）
+**60 个内置表情** · 路径形变 · 贝塞尔缓动 · 洋葱皮 · 对称编辑 · 一键导出 OLED GIF
 
-## 安装与启动
+</div>
 
-若 Electron 二进制下载失败（常见于国内网络），先设置镜像再安装：
+> [!NOTE]
+> **求一张截图/录屏**：这里最需要一段编辑器实际操作的 GIF。有兴趣的话跑起来录一段发 PR，是最容易也最有价值的第一个贡献。
+
+---
+
+## 这是什么
+
+机器狗的脸是一块 **128×64 的单色 OLED**，只能播 GIF。手写 GIF 帧太痛苦，于是有了这个工具：
+
+**你在电脑上编辑矢量图形和关键帧 → 导出成设备能直接播的 1-bit GIF → 通过 WiFi 推到狗上。**
+
+设备端不需要任何矢量运行时，仍然只播 GIF。所有复杂度留在编辑器里。
+
+功能对齐 [Lil Guy Lark](https://hesjustalittleguy.com/lark/)：States / Objects / Keyframes / 状态过渡 / LOOK 视线跟随 / 伪 3D。
+
+### 为什么不用 AE 或 GIF 编辑器
+
+因为 **1-bit 屏是另一套规则**，通用工具帮不上：
+
+| 通用工具的问题 | 这里怎么做 |
+|---|---|
+| 渐变、羽化、抗锯齿在 128 阈值处会被一刀切成噪点 | 颜色选择器**实时显示这个颜色导出后是亮还是灭**，贴近阈值会警告 |
+| 不知道 128×64 上一个 2px 的细节还看不看得见 | 画布 1:1 编辑 + 像素网格 + 可缩放到 32 倍 |
+| 表情要成对（左右眼），改一个手动同步另一个 | **对称编辑**：改 `eye_l` 自动镜像到 `eye_r`，关键帧一起写 |
+| 导出后才发现节奏不对 | 洋葱皮叠显前后帧 + 时间轴按物体分组 |
+
+---
+
+## 快速开始
+
+需要 Node.js 18+。
+
+```bash
+npm install
+npm run dev          # Vite + 自动打开 Electron 窗口
+```
+
+国内网络若 Electron 二进制下载失败，先设镜像：
 
 ```bash
 # PowerShell
 $env:ELECTRON_MIRROR="https://npmmirror.com/mirrors/electron/"
-cd tools/lark-editor
 npm install
-npm run dev
 ```
 
-`npm run dev` 会启动 Vite，并由 `vite-plugin-electron` 自动打开 Electron 窗口。
-
-仅浏览器预览（无原生文件对话框时会降级为下载）：
+打成单文件便携版 exe（发给别人用，对方双击即可，不需要装 Node）：
 
 ```bash
-npx vite
+npm run dist         # 产物在 release/Lark-Editor-*-portable.exe，约 70MB
 ```
 
-生产构建：
+> 在 VSCode 内置终端跑 `npm run dev` 会崩（`Cannot read properties of undefined (reading 'whenReady')`）。原因是 VSCode 自身是 Electron 应用，会给子进程注入 `ELECTRON_RUN_AS_NODE=1`，导致 `require('electron')` 返回可执行文件路径而不是 API 对象。`unset ELECTRON_RUN_AS_NODE` 即可。
+
+---
+
+## 功能一览
+
+| 区域 | 能做什么 |
+|---|---|
+| **状态** | 表情/情绪列表，播放时点击可预览状态间过渡（同名物体插值，单侧存在的走 Appear/Disappear） |
+| **图层** | 18 种形状，可见性开关，拖拽排序（首行为最上层，PS 约定），隐藏的图层不参与导出 |
+| **画布** | 滚轮以光标为锚点缩放 · 中键平移 · 空白处拖拽框选 · 像素网格 · 吸附到网格/画布中心/其他物体边缘（含参考线，Alt 临时关闭）· 洋葱皮（红=前帧 / 绿=后帧） |
+| **属性** | 数值/滑块 · ◆ 打关键帧 · 路径形变（端点+控制柄，Alt 镜像，双击切平滑/直角）· 出现/消失动画 · 视线权重 |
+| **时间轴** | 按物体分组可折叠 · 折叠后仍显示关键帧分布 · 拖动关键帧 · 右键删除 · 「只看选中」 |
+| **缓动** | 8 个预设 + **可拖控制点的贝塞尔曲线编辑器**，Y 轴允许超出 0~1 所以能做过冲回弹 |
+| **导出** | 128×64 二色 GIF89a（≤115KB / 48 帧，可直接放 SD 卡 `/custom_emo/`）· 灰度预览 GIF · GIF→WebM |
+| **上传** | 填设备 IP，POST 到 `/sdcard/upload`，自动 `reload` + `play` |
+
+**60 个内置示例**，「示例」菜单里分组：可爱风 · 夸张卡通 · 基础情绪 · 更多情绪 · 强表现 · 行为动作 · 状态提示 · 动效示例。
+
+快捷键：`空格` 播放 · `Ctrl+S` 保存 · `Ctrl+Z` 撤销 · `Ctrl+D` 复制 · `方向键` 微调 · `Delete` 删除（支持框选后批量）
+
+---
+
+## 🙋 想参与？从这里开始
+
+下面每一项都标了**具体文件**和**难度**，不用先读懂整个项目。挑一个感兴趣的开 issue 说一声就行。
+
+### 好上手（改动集中，不需要理解引擎）
+
+| 任务 | 在哪改 | 说明 |
+|---|---|---|
+| **录一段演示 GIF** | `README.md` | 本项目最缺的东西。跑起来录 10 秒操作即可 |
+| **加新形状** | [`src/runtime/pathMorph.ts`](src/runtime/pathMorph.ts) | 写一个返回 `PathPoint[]`（0..1 归一化）的函数，加进 `SHAPE_PRESETS` 就好。图标/名称/渲染全部自动派生 |
+| **加新眼型** | [`src/examples/eyeShapes.ts`](src/examples/eyeShapes.ts) | 用同样 8 个锚点定义一种新眼形，形变就能平滑过渡 |
+| **加新示例场景** | [`src/examples/`](src/examples/) | 用 [`builder.ts`](src/examples/builder.ts) 的 `buildScene`/`track`/`morph` 助手，一个场景约 20 行 |
+| **状态列表支持拖拽排序** | [`src/editor/StateList.tsx`](src/editor/StateList.tsx) | 图层面板已经实现了同样的交互，可以照搬 |
+| **未保存退出时提醒** | [`electron/main.ts`](electron/main.ts) | 监听 `close`，脏标记存在渲染进程，需要一次 IPC 往返 |
+
+### 有意思的中等任务
+
+| 任务 | 在哪改 | 说明 |
+|---|---|---|
+| **对齐 / 分布工具** | [`src/App.tsx`](src/App.tsx) + 新面板 | 左对齐、水平居中、等间距、关于画布中心镜像。框选多选已经做好了，缺的是操作 |
+| **多选整组拖动** | [`src/editor/CanvasView.tsx`](src/editor/CanvasView.tsx) | 现在框选后只能批量删除，不能整组移动。需要把 delta 应用到 `selectionIds` 全部成员 |
+| **时间轴框选关键帧** | [`src/editor/Timeline.tsx`](src/editor/Timeline.tsx) | 框选多个关键帧后整体平移 / 缩放节奏，做动画调整时很需要 |
+| **OLED 整帧实时预览** | 新组件 + [`src/export/oledGif.ts`](src/export/oledGif.ts) | 画布旁开一个 128×64 二值化小窗，实时显示导出后的样子。现在只有颜色级的亮/灭提示，整体效果仍需导出才知道 |
+| **场景库改成可导入的 `.lark` 文件** | [`src/examples/`](src/examples/) | 60 个场景现在是 TS 代码。做成资源文件后用户能直接下载单个表情 |
+
+### 硬骨头
+
+| 任务 | 说明 |
+|---|---|
+| **多子路径 / 挖洞形状** | `PathPoint[]` 是单一闭合路径，表示不了圆环（瞳孔高光只能靠叠深色小圆）。需要引擎支持 even-odd 填充的多子路径，牵动 [`render.ts`](src/runtime/render.ts) / [`pathMorph.ts`](src/runtime/pathMorph.ts) / schema |
+| **Electron 33 → 39 升级** | 当前版本有已知 CVE（advisory 要求 ≥39.8.9，含 ASAR 完整性绕过）。跨 6 个大版本，需要逐项验证 IPC、文件对话框、打包链路 |
+| **macOS / Linux 打包** | 现在只配了 Windows portable。[`package.json`](package.json) 的 `build` 字段需要加 mac/linux target，注意 `electronDist` 那个绕过 EPERM 的技巧是 Windows 特有的 |
+| **导出体积优化** | 48 帧 115KB 是设备侧的硬限制。当前是均匀采样，可以做**帧间差分 + 自适应帧率**，把预算花在动作快的段落 |
+
+### 提 PR 前
 
 ```bash
-npm run build
-npm start
+npx tsc --noEmit     # 必须零错误
+npm run build        # 必须通过
 ```
 
-## 打包分发（发给别人用）
+如果你动了 `src/examples/` 下的场景，请跑一下场景校验（见下方「自动校验」），它能抓出**类型检查抓不到**的问题。
 
-`lark.bat` **不能单独发给别人** —— 它只是启动器，[lark.vbs](lark.vbs) 指向 `node_modules/electron/dist/electron.exe`，而 `node_modules` 有 392MB。
+---
 
-打成单文件便携版 exe：
+## 架构地图
+
+```
+electron/          Electron 主进程 + preload（原生文件对话框的 IPC）
+src/
+  model/
+    schema.ts      场景数据结构（.lark 文件格式）、贝塞尔解析
+    symmetry.ts    对称编辑的镜像规则
+    history.ts     撤销栈
+  runtime/
+    engine.ts      关键帧插值、状态过渡、缓动求值
+    render.ts      canvas 渲染（形状/选中框/网格/洋葱皮）
+    pathMorph.ts   形状注册表 + 路径插值（形变的核心）
+    pathEdit.ts    路径端点/控制柄编辑
+  editor/          各面板 UI（画布、时间轴、图层、属性）
+  ui/              通用组件（菜单、Tooltip、取色器、缓动曲线编辑器）
+  export/
+    oledGif.ts     手写的 GIF89a 1-bit 编码器
+    upload.ts      推送到设备
+  examples/
+    builder.ts     场景构造助手（写新场景从这里开始）
+    eyeShapes.ts   眼型库
+    *.ts           60 个内置场景
+```
+
+**`.lark` 工程文件**是 JSON（`version: 1`），含 `canvas` / `states` / `objects` / `tracks` / `look`。
+
+---
+
+## 技术上有意思的地方
+
+如果你想找点不那么常规的代码读：
+
+- **[`export/oledGif.ts`](src/export/oledGif.ts) — 手写 GIF89a 编码器**。1-bit 输出、LZW 压缩、控制在 115KB / 48 帧的设备预算内。二值化阈值 `luma = 0.299R+0.587G+0.114B >= 128`，编辑器里的颜色提示读的是同一套逻辑。
+- **[`scripts/make-icon.mjs`](scripts/make-icon.mjs) — 零依赖生成应用图标**。手写 PNG 编码器（IHDR/IDAT/IEND + CRC32 + zlib）再包成多尺寸 ICO 容器，不引入任何图像库。
+- **[`runtime/engine.ts`](src/runtime/engine.ts) 的 `bezierEase`** — 给定 x 求三次贝塞尔的 y，牛顿迭代 + 二分兜底。这是缓动曲线能支持过冲（y 超出 0~1）的原因。
+- **[`runtime/pathMorph.ts`](src/runtime/pathMorph.ts) 的 `lerpPath`** — 两个路径点数不同也能插值（内部自动重采样对齐），所以形变不要求作者手动统一点数。
+- **形状单一数据源** — 加一个形状只需在 `SHAPE_PRESETS` 加一行，调色板、类型图标、名称、默认渲染路径全部派生。（这里以前有个 bug：几何被写了两遍，直接添加的星形和「应用为星形路径」的星形长得不一样。）
+
+### 自动校验
+
+`src/examples/` 下的 60 个场景有一个校验脚本，检查每条轨道 ≥2 个关键帧（**只有 1 个关键帧的轨道不会产生任何动画**，这是最容易犯的错）、时间严格递增且在时长内、属性可动画、物体引用存在、路径关键帧合法。
+
+它抓到过两个 `tsc` 完全放过的错误：
+- `o.wave_.id` 拼错 key —— `Record<string, T>` 的索引签名不返回 `undefined`，TS 认为合法，运行时才炸
+- 把 `flipV` 当动画属性 —— 它不在 `AnimatableProp` 里，被 `as` 强转绕过了类型检查
+
+---
+
+## 打包分发
+
+`lark.bat` **不能单独发给别人** —— 它只是启动器，[`lark.vbs`](lark.vbs) 指向 `node_modules/electron/dist/electron.exe`，而 `node_modules` 有 392MB。
 
 ```bash
 npm run dist
 ```
 
-产物在 `release/Lark-Editor-1.0.0-portable.exe`，对方**双击即用**，不需要装 Node、不需要安装。
+产物 `release/Lark-Editor-1.0.0-portable.exe`（约 70MB），双击即用。
 
-图标由 [scripts/make-icon.mjs](scripts/make-icon.mjs) 现场生成（纯 Node 手写 PNG/ICO，无图像库依赖），`npm run dist` 会自动先跑它。
+踩过的坑，都已经写进配置：
 
-几点注意：
+- **`electronDist` 指向本地 `node_modules/electron/dist`**。不只是省一次下载：让 electron-builder 自己下载解压时，新落盘的 `electron.exe` 会被杀软实时扫描占住句柄，导致它紧接着的目录改名失败（`EPERM: rename 'win-unpacked.tmp' -> 'win-unpacked'`）。指向已解压好的本地发行版可完全绕开该路径。
+- **`files` 排除 `node_modules`**。Vite 已把 React/Radix/lucide 全 bundle 进 `dist/assets/*.js`，主进程只用 `electron`/`path`/`fs`，运行期不需要任何 node_modules。不排除的话 asar 会白带 15MB（2618 个文件，含第三方包自己的 `.tsx` 源码）。
+- exe **未做代码签名**，SmartScreen 会提示"未知发布者"，需点「更多信息 → 仍要运行」。
+- 重新打包前若上次失败过，先 `rm -rf release`，残留的 `win-unpacked.tmp` 会干扰。
 
-- exe **未做代码签名**，Windows SmartScreen 可能提示"未知发布者"，需点「更多信息 → 仍要运行」
-- 首次 `npm run dist` 会下载 electron-builder 自己的二进制（`.npmrc` 已配 npmmirror 镜像）
-- 配置里 `electronDist` 指向本地 `node_modules/electron/dist`。这不只是省一次下载：让 electron-builder 自己下载并解压时，新落盘的 `electron.exe` 会被杀软实时扫描占用句柄，导致它紧接着的目录改名失败（`EPERM: rename 'win-unpacked.tmp' -> 'win-unpacked'`）。指向已解压好的本地发行版可完全绕开该路径
-- `files` 里排除了 `node_modules`。Vite 已把 React/Radix/lucide 全部 bundle 进 `dist/assets/*.js`，主进程只用 `electron`/`path`/`fs`，因此运行期不需要任何 node_modules。不排除的话 asar 会白带 15MB（2618 个文件，含第三方包自己的 .tsx 源码）
-- 重新打包前若上次失败过，先 `rm -rf release`，残留的 `win-unpacked.tmp` 会干扰
-- 如果只想让人看看效果，也可以把 `dist/` 当静态网页发（仅 469KB），但**「上传到设备」在浏览器里会被拦**（http 混合内容 / CORS），且存档会降级为下载。用网页版需先把 [vite.config.ts](vite.config.ts) 的 `base` 设为 `'./'`，否则 `file://` 打开是白屏
+也可以只把 `dist/` 当静态网页发（仅 469KB），但需先把 [`vite.config.ts`](vite.config.ts) 的 `base` 设为 `'./'`，否则 `file://` 打开是白屏；且**「上传到设备」在浏览器里会被拦**（https 页面发 http 请求属混合内容，file:// 则需设备返回 CORS 头），存档会降级为下载。
 
-# 怎么使用
+---
 
-1. 双击 `lark.bat` 启动（只弹出编辑器窗口，无黑色命令行、无开发者工具）
-2. 点顶栏 **使用帮助** 可随时查看说明
-3. 推荐先试 **示例：眨眼** / **示例：开心/生气**
-4. **播放** 后点左侧不同状态，看过渡；拖动 **视线 LOOK** 看眼睛跟随
-5. 做好后点 **导出 OLED GIF**，或填设备 IP 后 **上传到设备**
+## 已知限制
 
-开发调试（会显示终端）可用：`npm run dev`
+- 路径编辑是简化版：创建 path 物体后主要靠端点/控制柄 + frame/scale 变换
+- 不做 ESP 端矢量运行时，设备仍然只播 GIF
+- 单一闭合路径，表示不了挖洞形状（见上方「硬骨头」）
+- 当前只打包 Windows
 
-## 界面说明
+## 许可
 
-| 区域 | 作用 |
-|------|------|
-| 状态 | 表情/情绪列表；播放中点击可预览过渡 |
-| 物体 | 椭圆/矩形/路径；右键复制、删除、翻转 |
-| 画布 | 拖拽移动，右下角缩放（Shift 等比） |
-| 属性 | 改数值、◆ 打关键帧、出现/消失、过渡时长 |
-| 时间轴 | 播放头与关键帧；空格播放/暂停 |
-
-快捷键：`Ctrl+S` 保存，`Ctrl+Z` 撤销，`空格` 播放，`Delete` 删除选中物体。
-
-眼睛物体请命名为 `eye_` 开头（或把「视线权重」设为大于 0），才会跟随 LOOK。
-
-## 工程文件
-
-`.lark` 为 JSON（`version: 1`），包含 `canvas`、`states`、`objects`、`tracks`、`look`。
-
-内置示例：
-
-- **Example: Blink** — 双眼 `scale.y` 眨眼
-- **Example: Happy/Angry** — 同名 `eye_*` 过渡 + 眉毛 Appear
-
-同名物体跨状态会插值；仅一侧存在的物体走 Appear / Disappear。
-
-命名建议：眼睛使用 `eye_` 前缀（或设置 Look weight），才会响应 LOOK。
-
-## 导出与上传
-
-1. **Export OLED GIF** — 128×64 二色 GIF89a（≤约 115KB / 48 帧），可直接用于 SD `/custom_emo/`
-2. **Export Preview GIF** — 画布分辨率灰度预览
-3. **Upload to Device** — 填写狗的 IP，POST 到 `/sdcard/upload`，路径 `/custom_emo/<state>.gif`，并尝试 `reload` + `play`
-
-与固件 web_control 自定义表情管线一致。
-
-## 目录
-
-```
-tools/lark-editor/
-  electron/     # Electron main + preload
-  src/
-    model/      # Scene schema + undo
-    runtime/    # 插值 / 过渡 / 渲染
-    editor/     # UI 面板
-    export/     # OLED GIF + HTTP 上传
-    examples/   # 内置场景
-```
-
-## 说明
-
-- 不做 ESP 端矢量运行时
-- 路径编辑为简化版（创建 path 物体后主要靠 frame/scale 变换）
-- 颜色在编辑器为 RGB；导出 OLED 时按亮度阈值成黑白
+> [!IMPORTANT]
+> 还没定。开源许可是永久且不可撤销的授权，需要仓库所有者自己选：
+> - **MIT** — 最宽松，任何人可自由使用/修改/商用，只需保留版权声明。想让人放心贡献和使用，选这个
+> - **Apache-2.0** — 类似 MIT，额外含专利授权条款
+> - **GPL-3.0** — 传染性，衍生作品必须同样开源
+>
+> 选定后在根目录加 `LICENSE` 文件，并在 `package.json` 补 `"license"` 字段。
+> **在此之前，法律上默认保留所有权利**，严格来说别人不能合法使用或分发本项目——这会挡住想贡献的人，建议尽早定下来。
