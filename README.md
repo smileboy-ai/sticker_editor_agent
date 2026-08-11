@@ -21,7 +21,7 @@
 </tr>
 </table>
 
-**84 个内置表情** · 路径形变 · 10 种眼睛构造 · 贝塞尔缓动 · 洋葱皮 · 对称编辑 · 表情组合器
+**106 个内置动画** · 极简几何 / 可爱 / 夸张卡通三套风格 · 路径形变 · 贝塞尔缓动 · 洋葱皮 · 对称编辑 · 表情组合器
 
 </div>
 
@@ -60,7 +60,7 @@
 </tr>
 <tr>
 <td align="center"><img src="public/gif/流汗_preview.gif" width="185"><br><sub>流汗</sub></td>
-<td align="center" colspan="2"><sub>还有 78 个在「示例」菜单里<br>可爱风 · 夸张卡通 · 情绪 · 行为动作 · 状态提示</sub></td>
+<td align="center" colspan="2"><sub>还有 100 个在「示例」菜单里<br>极简几何 · 可爱风 · 夸张卡通 · 情绪 · 行为 · 状态</sub></td>
 </tr>
 </table>
 
@@ -111,7 +111,17 @@ npm run dist         # 产物在 release/Lark-Editor-*-portable.exe，约 70MB
 | **导出** | 128×64 二色 GIF89a（≤115KB / 48 帧，可直接放 SD 卡 `/custom_emo/`）· 灰度预览 GIF · GIF→WebM · **Floyd-Steinberg 抖动开关** |
 | **上传** | 填设备 IP，POST 到 `/sdcard/upload`，自动 `reload` + `play` |
 
-**84 个内置示例**，「示例」菜单里按组分子菜单：可爱风(32) · 夸张卡通(9) · 基础情绪(6) · 更多情绪(10) · 强表现(4) · 行为动作(5) · 状态提示(10) · 动效示例(7)。
+**106 个内置示例**，「示例」菜单里按组分子菜单：极简几何(22) · 可爱风(32) · 夸张卡通(9) · 基础情绪(6) · 更多情绪(10) · 强表现(4) · 行为动作(5) · 状态提示(10) · 动效示例(7)。
+
+### 三套风格，按场合选
+
+| 风格 | 数量 | 特征 | 适合 |
+|---|---|---|---|
+| **极简几何** | 22 | **没有脸**。点/线/环/条，靠位置、节奏、数量表达状态 | 产品化设备、系统状态指示、不想显得幼稚 |
+| **可爱 / 夸张卡通** | 41 | 拟人五官，大幅 squash&stretch，腮红星星心跳 | 玩具、陪伴型机器人、面向儿童 |
+| **情绪 / 行为 / 状态** | 42 | 折中：有眼睛但克制，偏功能表达 | 通用 |
+
+极简那套的两条硬约束写在 [`minimal.ts`](src/examples/minimal.ts) 文件头：最细笔画 6px（设备上 3px，再细就断），以及**没有灰色可用**——低于 128 阈值的淡入淡出等于直接消失，所以状态变化只能靠运动和硬切承载。
 
 快捷键：`空格` 播放 · `Ctrl+S` 保存 · `Ctrl+Z` 撤销 · `Ctrl+D` 复制 · `方向键` 微调 · `Delete` 删除（支持框选后批量）
 
@@ -154,7 +164,7 @@ npm run dist         # 产物在 release/Lark-Editor-*-portable.exe，约 70MB
 
 | 任务 | 在哪改 | 说明 |
 |---|---|---|
-| **补更多表情 GIF 到 README** | `public/gif/` | 现在只有 9 个，且缺 OLED 二值版的对比图 |
+| **补更多表情 GIF 到 README** | `public/gif/` | 现在只有 8 个，且全是可爱风、缺极简几何与 OLED 二值版的对比图 |
 | **加新形状** | [`src/runtime/pathMorph.ts`](src/runtime/pathMorph.ts) | 写一个返回 `PathPoint[]`（0..1 归一化）的函数，加进 `SHAPE_PRESETS` 就好。图标/名称/渲染全部自动派生 |
 | **加新眼型** | [`src/examples/eyeShapes.ts`](src/examples/eyeShapes.ts) | 用同样 8 个锚点定义一种新眼形，形变就能平滑过渡 |
 | **加新眼睛构造** | [`src/examples/builder.ts`](src/examples/builder.ts) | `eyeStack` 里加一个 case，组合器下拉自动出现 |
@@ -171,7 +181,7 @@ npm run dist         # 产物在 release/Lark-Editor-*-portable.exe，约 70MB
 | **多选整组拖动** | [`src/editor/CanvasView.tsx`](src/editor/CanvasView.tsx) | 现在框选后只能批量删除，不能整组移动。需要把 delta 应用到 `selectionIds` 全部成员 |
 | **时间轴框选关键帧** | [`src/editor/Timeline.tsx`](src/editor/Timeline.tsx) | 框选多个关键帧后整体平移 / 缩放节奏，做动画调整时很需要 |
 | **图层组 / 父子层级** | schema + 渲染 + UI | 移动"脸"能带动所有五官。目前每个场景的五官都是平铺的独立物体 |
-| **场景库改成可导入的 `.lark` 文件** | [`src/examples/`](src/examples/) | 84 个场景现在是 TS 代码。做成资源文件后用户能直接下载单个表情 |
+| **场景库改成可导入的 `.lark` 文件** | [`src/examples/`](src/examples/) | 106 个场景现在是 TS 代码。做成资源文件后用户能直接下载单个表情 |
 
 ### 硬骨头
 
@@ -216,7 +226,8 @@ src/
   examples/
     builder.ts     场景构造助手 + eyeStack（写新场景从这里开始）
     eyeShapes.ts   12 种眼型
-    *.ts           84 个内置场景
+    minimal.ts     极简几何（无五官）
+    *.ts           106 个内置场景
 public/gif/        README 用的效果预览
 scripts/
   make-icon.mjs    零依赖生成应用图标
@@ -242,7 +253,7 @@ scripts/
 
 ### 自动校验
 
-`src/examples/` 的 84 个场景和组合器都有校验脚本，检查每条轨道 ≥2 个关键帧（**只有 1 个关键帧的轨道不会产生任何动画**，这是最容易犯的错）、时间严格递增且在时长内、属性可动画、物体引用存在、物体不在画布外、路径关键帧合法。
+`src/examples/` 的 106 个场景和组合器都有校验脚本，检查每条轨道 ≥2 个关键帧（**只有 1 个关键帧的轨道不会产生任何动画**，这是最容易犯的错）、时间严格递增且在时长内、属性可动画、物体引用存在、物体不在画布外、路径关键帧合法。
 
 它抓到过几个 `tsc` 完全放过的错误：
 

@@ -114,6 +114,30 @@ import {
   createGrooveScene,
   createBlinkTwiceScene,
 } from './examples/cuteExtra';
+import {
+  createIdlePulseScene,
+  createWakeScene,
+  createSleepScene,
+  createBootScene,
+  createThinkingScene,
+  createComputingScene,
+  createProgressScene,
+  createSpinnerScene,
+  createListeningScene,
+  createSpeakingScene,
+  createConfirmScene,
+  createRejectScene,
+  createInquireScene,
+  createScanLineScene,
+  createTargetingScene,
+  createTrackingScene,
+  createDetectedScene,
+  createErrorFlashScene,
+  createWarningScene,
+  createOverloadScene,
+  createLowPowerScene,
+  createLinkScene,
+} from './examples/minimal';
 import { addKeyframeAt, copyAllTracksToObject, copyTrackToObject, deleteKeyframeAt, deleteKeyframeNear, findState, moveKeyframe, updateKeyframe, TransitionState } from './runtime/engine';
 import { encodePath, shapeToPath } from './runtime/pathMorph';
 import { autoSmoothPath, makeCornerPoint, normalizePath } from './runtime/pathEdit';
@@ -148,6 +172,11 @@ import {
   Check,
   Frown,
   Gauge,
+  Radar,
+  Crosshair,
+  AudioLines,
+  Grid2x2,
+  Power,
   Grid2x2Check,
   Grid2x2X,
   Heart,
@@ -230,6 +259,29 @@ const EXAMPLES: ExampleDef[] = [
   { key: 'morph', label: '圆形 → 不规则形变', group: '动效示例', make: createShapeMorphScene },
   { key: 'ball', label: '弹力球', group: '动效示例', make: createBouncyBallScene },
 
+  { key: 'm_idlepulse', label: '待机脉冲', group: '极简几何', make: createIdlePulseScene },
+  { key: 'm_wake', label: '唤醒', group: '极简几何', make: createWakeScene },
+  { key: 'm_sleep', label: '休眠', group: '极简几何', make: createSleepScene },
+  { key: 'm_boot', label: '启动', group: '极简几何', make: createBootScene },
+  { key: 'm_thinking', label: '思考', group: '极简几何', make: createThinkingScene },
+  { key: 'm_computing', label: '运算', group: '极简几何', make: createComputingScene },
+  { key: 'm_progress', label: '进度', group: '极简几何', make: createProgressScene },
+  { key: 'm_spinner', label: '载入', group: '极简几何', make: createSpinnerScene },
+  { key: 'm_listening', label: '监听', group: '极简几何', make: createListeningScene },
+  { key: 'm_speaking', label: '应答', group: '极简几何', make: createSpeakingScene },
+  { key: 'm_confirm', label: '确认', group: '极简几何', make: createConfirmScene },
+  { key: 'm_reject', label: '否定', group: '极简几何', make: createRejectScene },
+  { key: 'm_inquire', label: '询问', group: '极简几何', make: createInquireScene },
+  { key: 'm_scanline', label: '扫描线', group: '极简几何', make: createScanLineScene },
+  { key: 'm_targeting', label: '定位', group: '极简几何', make: createTargetingScene },
+  { key: 'm_tracking', label: '追踪', group: '极简几何', make: createTrackingScene },
+  { key: 'm_detected', label: '检出', group: '极简几何', make: createDetectedScene },
+  { key: 'm_errorflash', label: '故障', group: '极简几何', make: createErrorFlashScene },
+  { key: 'm_warning', label: '警告', group: '极简几何', make: createWarningScene },
+  { key: 'm_overload', label: '过载', group: '极简几何', make: createOverloadScene },
+  { key: 'm_lowpower', label: '低电', group: '极简几何', make: createLowPowerScene },
+  { key: 'm_link', label: '连接', group: '极简几何', make: createLinkScene },
+
   { key: 'cuteblink', label: '可爱眨眼', group: '可爱风', make: createCuteBlinkScene },
   { key: 'cutesmile', label: '甜笑', group: '可爱风', make: createCuteSmileScene },
   { key: 'cutestar', label: '星星眼', group: '可爱风', make: createCuteStarEyesScene },
@@ -305,7 +357,7 @@ const EXAMPLES: ExampleDef[] = [
   { key: 'empty', label: '空白场景', group: '新建', make: createEmptyScene, autoplay: false },
 ];
 
-const EXAMPLE_GROUPS = ['可爱风', '夸张卡通', '基础情绪', '更多情绪', '强表现', '行为动作', '状态提示', '动效示例', '新建'];
+const EXAMPLE_GROUPS = ['极简几何', '可爱风', '夸张卡通', '基础情绪', '更多情绪', '强表现', '行为动作', '状态提示', '动效示例', '新建'];
 
 const EXAMPLE_ICON: Record<string, LucideIcon> = {
   sweat: Droplet,
@@ -327,6 +379,29 @@ const EXAMPLE_ICON: Record<string, LucideIcon> = {
   morph: Shapes,
   ball: Circle,
   empty: FilePlus,
+
+  m_idlepulse: Circle,
+  m_wake: Sparkles,
+  m_sleep: Moon,
+  m_boot: Power,
+  m_thinking: LoaderCircle,
+  m_computing: Grid2x2,
+  m_progress: Minus,
+  m_spinner: LoaderCircle,
+  m_listening: AudioLines,
+  m_speaking: AudioLines,
+  m_confirm: Check,
+  m_reject: X,
+  m_inquire: HelpCircle,
+  m_scanline: ScanLine,
+  m_targeting: Crosshair,
+  m_tracking: ScanEye,
+  m_detected: Radar,
+  m_errorflash: TriangleAlert,
+  m_warning: TriangleAlert,
+  m_overload: Activity,
+  m_lowpower: BatteryLow,
+  m_link: Wifi,
 
   smug: Smile,
   pouty: Frown,
@@ -358,6 +433,7 @@ const EXAMPLE_ICON: Record<string, LucideIcon> = {
 };
 
 const GROUP_ICON: Record<string, LucideIcon> = {
+  极简几何: Circle,
   可爱风: Heart,
   夸张卡通: Sparkles,
   基础情绪: Smile,
