@@ -33,6 +33,12 @@ export type ObjType =
   | 'teardrop'
   | 'wave'
   | 'burst'
+  | 'pentagon'
+  | 'parallelogram'
+  | 'arrow'
+  | 'line'
+  | 'arrowLine'
+  | 'zigzag'
   | 'path';
 
 export type AppearType = 'fade' | 'scale' | 'fadeScale' | 'none';
@@ -96,6 +102,39 @@ export interface ObjectProps {
   lookWeight: number;
   flipH: boolean;
   flipV: boolean;
+  /**
+   * 圆角半径（画布单位）。用于矩形及折线型多边形（三角/菱形/星形等无曲线手柄时）。
+   * 0 = 尖角；会自动钳制到不超过短边一半。
+   */
+  cornerRadius: number;
+  /** 是否填充；线条类默认 false */
+  fill: boolean;
+  /** 描边宽度（画布单位）；0 = 不描边 */
+  strokeWidth: number;
+}
+
+/** 单段轨迹的执行时间窗（秒） */
+export interface MotionSegmentTiming {
+  t0: number;
+  t1: number;
+}
+
+/** 物体中心沿画布轨迹运动（点坐标为画布绝对单位，非局部 0..1） */
+export interface MotionPath {
+  points: PathPoint[];
+  /** 启用后播放时覆盖中心位置 */
+  enabled: boolean;
+  /** 整体起始时间（秒）；无分段时间时使用 */
+  t0: number;
+  /** 整体结束时间（秒） */
+  t1: number;
+  curve: EaseCurve;
+  closed?: boolean;
+  /**
+   * 每段独立执行时间。长度应等于段数；
+   * 缺省时按整体 t0..t1 均分。
+   */
+  segments?: MotionSegmentTiming[];
 }
 
 export interface LarkObject {
@@ -106,6 +145,18 @@ export interface LarkObject {
   hidden?: boolean;
   /** for path objects: points in object-local 0..1 space */
   path?: PathPoint[];
+  /**
+   * 圆角烘焙用的尖角折线底稿（局部 0..1）。
+   * 调节圆角时从此路径生成带「弧中点」的可编辑路径。
+   */
+  sharpPath?: PathPoint[];
+  /** 中心运动轨迹（画布坐标） */
+  motionPath?: MotionPath;
+  /**
+   * 路径是否闭合。缺省：线条类 false，其余 true。
+   * 画笔可根据首尾距离自动决定。
+   */
+  closed?: boolean;
   props: ObjectProps;
 }
 
@@ -124,6 +175,7 @@ export type AnimatableProp =
   | 'transform3D.angle'
   | 'transform3D.pivotX'
   | 'transform3D.pivotY'
+  | 'cornerRadius'
   | 'path';
 
 export interface Keyframe {
@@ -176,6 +228,9 @@ export function defaultProps(partial?: Partial<ObjectProps>): ObjectProps {
     lookWeight: 0,
     flipH: false,
     flipV: false,
+    cornerRadius: 0,
+    fill: true,
+    strokeWidth: 0,
   };
   if (!partial) return base;
   return {
@@ -205,6 +260,14 @@ export function parseScene(json: string): Scene {
   }
   if (!data.look) data.look = { x: 0, y: 0 };
   if (!data.activeStateId && data.states[0]) data.activeStateId = data.states[0].id;
+  for (const st of data.states) {
+    for (const o of st.objects || []) {
+      if (!o.props) continue;
+      if (o.props.cornerRadius == null) o.props.cornerRadius = 0;
+      if (o.props.fill == null) o.props.fill = true;
+      if (o.props.strokeWidth == null) o.props.strokeWidth = 0;
+    }
+  }
   return data;
 }
 

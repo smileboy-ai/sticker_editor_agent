@@ -213,7 +213,11 @@ export function exportSceneGif(scene: Scene, options: ExportOptions): Uint8Array
   for (let i = 0; i < frameCount; i++) {
     const t = (i / frameCount) * duration;
     const resolved = resolveObjects(state, t, scene.look, null);
-    renderScene(ctx, srcW, srcH, resolved, { showHandles: false, background: '#000000' });
+    renderScene(ctx, srcW, srcH, resolved, {
+      showHandles: false,
+      showMotionPaths: false,
+      background: '#000000',
+    });
 
     // Smooth downscale, then threshold. Nearest-neighbour at ~0.5x drops every
     // other row/column outright, so thin strokes vanish instead of going grey —
@@ -304,7 +308,10 @@ export async function renderTransitionPreviewFrames(
       curve: to.transition.curve,
     };
     const resolved = resolveObjects(to, 0, scene.look, transition);
-    renderScene(ctx, scene.canvas.w, scene.canvas.h, resolved, { showHandles: false });
+    renderScene(ctx, scene.canvas.w, scene.canvas.h, resolved, {
+      showHandles: false,
+      showMotionPaths: false,
+    });
     out.push(ctx.getImageData(0, 0, scene.canvas.w, scene.canvas.h));
   }
   return out;

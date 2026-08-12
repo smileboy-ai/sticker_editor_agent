@@ -5,6 +5,7 @@ import {
   Keyframe,
   LarkObject,
   LarkState,
+  MotionPath,
   ObjType,
   PathPoint,
   Scene,
@@ -138,9 +139,26 @@ import {
   createLowPowerScene,
   createLinkScene,
 } from './examples/minimal';
-import { addKeyframeAt, copyAllTracksToObject, copyTrackToObject, deleteKeyframeAt, deleteKeyframeNear, findState, moveKeyframe, updateKeyframe, TransitionState } from './runtime/engine';
-import { encodePath, shapeToPath } from './runtime/pathMorph';
+import {
+  addKeyframeAt,
+  applyTracks,
+  copyAllTracksToObject,
+  copyTrackToObject,
+  deleteKeyframeAt,
+  deleteKeyframeNear,
+  deleteTrack,
+  earliestContentTime,
+  findState,
+  moveKeyframe,
+  moveLeadingTimeToEnd,
+  updateKeyframe,
+  TransitionState,
+} from './runtime/engine';
+import { applyCornerRadiusToObject, encodePath, isStrokeType, shapeToPath } from './runtime/pathMorph';
 import { autoSmoothPath, makeCornerPoint, normalizePath } from './runtime/pathEdit';
+import { fromDisplayCoords, setObjectCenter } from './runtime/render';
+import { morphObjectToObject } from './runtime/objectMorph';
+import { MultiAlignOp, applyMultiLayout } from './runtime/multiLayout';
 import { CanvasView } from './editor/CanvasView';
 import { StateList } from './editor/StateList';
 import { ObjectList } from './editor/ObjectList';
@@ -162,6 +180,14 @@ import { uploadEmotionGif } from './export/upload';
 import { Menu, MenuEntry } from './ui/Menu';
 import { Tip, TooltipProvider } from './ui/Tooltip';
 import {
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndHorizontal,
+  AlignEndVertical,
+  AlignHorizontalSpaceAround,
+  AlignStartHorizontal,
+  AlignStartVertical,
+  AlignVerticalSpaceAround,
   ArrowDownToLine,
   ArrowUpToLine,
   Ban,
@@ -476,6 +502,49 @@ export default function App() {
   const [rightWidth, setRightWidth] = useState(saved?.right ?? 300);
   const [timelineHeight, setTimelineHeight] = useState(saved?.timeline ?? 200);
   const [selectedKeyframe, setSelectedKeyframe] = useState<SelectedKeyframe | null>(null);
+  /** 记住当前工程路径，下次启动自动打开 */
+  useEffect(() => {
+    if (filePath) localStorage.setItem('lark.lastFile', filePath);
+  }, [filePath]);
+
+  /** 启动时恢复上次关闭的工程 */
+  useEffect(() => {
+    const last = localStorage.getItem('lark.lastFile');
+    if (!last || !window.larkApi?.readLark) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await window.larkApi!.readLark!(last);
+        if (cancelled) return;
+        if (!res) {
+          localStorage.removeItem('lark.lastFile');
+          setStatus('上次工程文件不存在，已保留当前示例');
+          return;
+        }
+        const parsed = parseAnyScene(res.content);
+        history.current.clear();
+        setScene(parsed);
+        setFilePath(res.filePath);
+        setSelectedId(null);
+        setSelectionIds([]);
+        setSelectedKeyframe(null);
+        setPlayhead(0);
+        setStatus(`已恢复上次工程 ${res.filePath}`);
+      } catch (e) {
+        if (!cancelled) setStatus(`恢复上次工程失败：${e instanceof Error ? e.message : String(e)}`);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // 只在挂载时跑一次
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [motionDrawing, setMotionDrawing] = useState(false);
+  const [motionSelectedSeg, setMotionSelectedSeg] = useState<number | null>(null);
+  const [selectedKeyframes, setSelectedKeyframes] = useState<SelectedKeyframe[]>([]);
+  const keyframeClip = useRef<{ prop: string; dt: number; keyframe: Keyframe }[]>([]);
   const autoKfRef = useRef(true);
   autoKfRef.current = autoKeyframe;
   const symmetryRef = useRef(false);
@@ -574,6 +643,14 @@ export default function App() {
       if (e.key === ' ' && !typing) {
         e.preventDefault();
         setPlaying((p) => !p);
+      }
+      if (meta && e.key.toLowerCase() === 'c' && !typing && selectedKeyframes.length) {
+        e.preventDefault();
+        copySelectedKeyframes();
+      }
+      if (meta && e.key.toLowerCase() === 'v' && !typing && keyframeClip.current.length) {
+        e.preventDefault();
+        pasteKeyframesAtPlayhead();
       }
       if ((e.key === 'Delete' || e.key === 'Backspace') && !typing) {
         const ids = selectionRef.current.length
@@ -676,7 +753,9 @@ export default function App() {
         type === 'ellipse' || type === 'crescent'
           ? `eye_${next.objects.length + 1}`
           : `${type}_${next.objects.length + 1}`;
+      const stroke = isStrokeType(type);
       const needsPath =
+        stroke ||
         type === 'path' ||
         type === 'triangle' ||
         type === 'diamond' ||
@@ -688,9 +767,13 @@ export default function App() {
         name,
         type,
         path: needsPath ? shapeToPath(type) : undefined,
+        closed: stroke ? false : undefined,
         props: defaultProps({
           frame: { x: 70 + next.objects.length * 8, y: 40, w: 50, h: 50 },
           lookWeight: name.startsWith('eye_') ? 1 : 0,
+          // 线条类默认描边不填充，否则开放路径会被填成实心块
+          fill: !stroke,
+          strokeWidth: stroke ? 2 : 0,
         }),
       };
       next.objects.push(obj);
@@ -1005,7 +1088,163 @@ export default function App() {
     }, `prop:${selectedId}:${prop}`);
   };
 
-  const changeAppear = (kind: 'appear' | 'disappear', field: string, value: string | number) => {
+  const toggleKeyframeMultiSelect = (sel: SelectedKeyframe, additive: boolean) => {
+    setSelectedKeyframes((prev) => {
+      if (!additive) return [sel];
+      const key = `${sel.objectId}:${sel.prop}:${sel.index}`;
+      const hit = prev.some((s) => `${s.objectId}:${s.prop}:${s.index}` === key);
+      return hit
+        ? prev.filter((s) => `${s.objectId}:${s.prop}:${s.index}` !== key)
+        : [...prev, sel];
+    });
+  };
+
+  /** 以最早关键帧为基准记录相对时间，粘贴时整体落到播放头 */
+  const copySelectedKeyframes = () => {
+    const sels = selectedKeyframes;
+    if (!sels.length) return;
+    const base = Math.min(...sels.map((s) => s.keyframe.t));
+    keyframeClip.current = sels.map((s) => ({
+      prop: s.prop,
+      dt: s.keyframe.t - base,
+      keyframe: { ...s.keyframe },
+    }));
+    setStatus(`已复制 ${sels.length} 个关键帧（Ctrl+V 粘贴到当前物体的播放头）`);
+  };
+
+  const pasteKeyframesAtPlayhead = () => {
+    const clips = keyframeClip.current;
+    const targetId = selectedRef.current;
+    if (!clips.length || !targetId) return;
+    const t0 = playheadRef.current;
+    updateActiveState((s) => {
+      let next = cloneState(s);
+      for (const c of clips) {
+        if (!isAnimatable(c.prop)) continue;
+        next = addKeyframeAt(
+          next,
+          targetId,
+          c.prop as AnimatableProp,
+          t0 + c.dt,
+          c.keyframe.value,
+          c.keyframe.curve,
+        );
+      }
+      return next;
+    }, 'paste-kf');
+    setStatus(`已粘贴 ${clips.length} 个关键帧到播放头 ${t0.toFixed(2)}s`);
+  };
+
+  /** 圆角：烘焙成可编辑路径（保留尖角底稿），而不是只改数值 */
+  const changeCornerRadius = (r: number) => {
+    if (!selectedId) return;
+    updateActiveState((s) => {
+      const next = cloneState(s);
+      const o = next.objects.find((x) => x.id === selectedId);
+      if (!o) return next;
+      applyCornerRadiusToObject(o, r);
+      return next;
+    }, `corner:${selectedId}`);
+  };
+
+  /**
+   * 按显示坐标（左下角原点，Y 向上）设置中心。
+   * 已有位置轨道时写入播放头关键帧，否则改静态 base——否则轨道插值会把编辑盖回去。
+   */
+  const setSelectedCenter = (dispX: number, dispY: number) => {
+    if (!selectedId) return;
+    updateActiveState((s) => {
+      let next = cloneState(s);
+      const o = next.objects.find((x) => x.id === selectedId);
+      if (!o) return next;
+      const canvasPt = fromDisplayCoords(dispX, dispY, sceneRef.current.canvas.h);
+      const live = applyTracks(o, next.tracks, playhead);
+      setObjectCenter(live, canvasPt.x, canvasPt.y);
+      const nx = live.props.frame.x;
+      const ny = live.props.frame.y;
+      o.props.frame.x = nx;
+      o.props.frame.y = ny;
+      for (const [prop, v] of [
+        ['frame.x', nx],
+        ['frame.y', ny],
+      ] as const) {
+        const hasTrack = next.tracks.some((tr) => tr.objectId === selectedId && tr.prop === prop);
+        if (hasTrack || autoKeyframe) {
+          next = addKeyframeAt(next, selectedId, prop, playhead, v);
+        }
+      }
+      return next;
+    }, `center:${selectedId}`);
+  };
+
+  const morphSelectedTo = (toId: string, t0: number, t1: number, curve: EaseCurve) => {
+    if (!selectedId) return;
+    const toName = getActiveState(sceneRef.current)?.objects.find((o) => o.id === toId)?.name ?? toId;
+    updateActiveState((s) => morphObjectToObject(s, selectedId, toId, { t0, t1, curve }));
+    setStatus(`已生成变形：${t0.toFixed(2)}s → ${t1.toFixed(2)}s 变成「${toName}」（尺寸对齐，位置不变）`);
+  };
+
+  const setSelectedMotionPath = (mp: MotionPath | undefined) => {
+    if (!selectedId) return;
+    updateActiveState((s) => {
+      const next = cloneState(s);
+      const o = next.objects.find((x) => x.id === selectedId);
+      if (!o) return next;
+      // 清除或停用时把播放头上的视觉位置写回 frame，避免跳回创建时的坐标
+      if (!mp || !mp.enabled) {
+        const live = applyTracks(o, next.tracks, playhead);
+        o.props.frame.x = live.props.frame.x;
+        o.props.frame.y = live.props.frame.y;
+      }
+      if (mp) o.motionPath = mp;
+      else delete o.motionPath;
+      return next;
+    }, `motion:${selectedId}`);
+    setStatus(mp ? '已更新运动轨迹' : '已清除运动轨迹');
+    if (!mp) setMotionSelectedSeg(null);
+  };
+
+  const applyLayoutToSelection = (op: MultiAlignOp) => {
+    const ids = selectionIds.length > 1 ? selectionIds : [];
+    if (ids.length < 2) {
+      setStatus('对齐/分布需要先多选两个以上物体（Ctrl+点击）');
+      return;
+    }
+    updateActiveState((s) => {
+      const next = cloneState(s);
+      const targets = ids
+        .map((id) => next.objects.find((o) => o.id === id))
+        .filter((o): o is NonNullable<typeof o> => !!o);
+      applyMultiLayout(targets, op);
+      return next;
+    }, `layout:${op}`);
+    setStatus(`已对 ${ids.length} 个物体执行「${op}」`);
+  };
+
+  /** 把前面的空白时间挪到末尾；cut 为空则自动检测最早内容 */
+  const packLeadingEmpty = (cut?: number) => {
+    const st = getActiveState(sceneRef.current);
+    if (!st) return;
+    const lead = cut ?? earliestContentTime(st);
+    if (lead < 1e-3) {
+      setStatus('前面没有可收紧的空白（最早关键帧/轨迹已在 0 附近）');
+      return;
+    }
+    const preview = moveLeadingTimeToEnd(st, lead);
+    const msg =
+      preview.removed > 0
+        ? `将把 0～${lead.toFixed(2)}s 挪到末尾。\n播放头之前有 ${preview.removed} 个关键帧会被删除，其余整体前移。\n总时长 ${st.duration.toFixed(2)}s 不变。继续？`
+        : `将把 0～${lead.toFixed(2)}s 空白挪到末尾。\n所有关键帧前移 ${lead.toFixed(2)}s，总时长不变。继续？`;
+    if (!window.confirm(msg)) return;
+    updateActiveState((s) => moveLeadingTimeToEnd(s, lead).state, 'pack-leading');
+    setStatus(
+      preview.removed > 0
+        ? `已挪走 ${lead.toFixed(2)}s（删除 ${preview.removed} 个前置关键帧）→ 末尾可用`
+        : `已挪走 ${lead.toFixed(2)}s 空白 → 末尾可用`,
+    );
+  };
+
+  const changeAppear =(kind: 'appear' | 'disappear', field: string, value: string | number) => {
     if (!selectedId) return;
     updateActiveState((s) => {
       const next = cloneState(s);
@@ -1250,6 +1489,34 @@ export default function App() {
     if (multi) {
       return [
         { kind: 'label', label: `已选中 ${selectionIds.length} 个图层` },
+        { label: '左对齐', icon: AlignStartVertical, onClick: () => applyLayoutToSelection('align-left') },
+        { label: '右对齐', icon: AlignEndVertical, onClick: () => applyLayoutToSelection('align-right') },
+        { label: '顶对齐', icon: AlignStartHorizontal, onClick: () => applyLayoutToSelection('align-top') },
+        { label: '底对齐', icon: AlignEndHorizontal, onClick: () => applyLayoutToSelection('align-bottom') },
+        {
+          label: '水平居中',
+          icon: AlignCenterVertical,
+          onClick: () => applyLayoutToSelection('align-center-h'),
+        },
+        {
+          label: '垂直居中',
+          icon: AlignCenterHorizontal,
+          onClick: () => applyLayoutToSelection('align-center-v'),
+        },
+        { kind: 'divider' },
+        {
+          label: '水平等距分布（按中心）',
+          icon: AlignHorizontalSpaceAround,
+          disabled: selectionIds.length < 3,
+          onClick: () => applyLayoutToSelection('distribute-h'),
+        },
+        {
+          label: '垂直等距分布（按中心）',
+          icon: AlignVerticalSpaceAround,
+          disabled: selectionIds.length < 3,
+          onClick: () => applyLayoutToSelection('distribute-v'),
+        },
+        { kind: 'divider' },
         {
           label: `删除这 ${selectionIds.length} 个`,
           icon: Trash2,
@@ -1562,6 +1829,12 @@ export default function App() {
               selectionIds={selectionIds}
               onSelectionChange={setSelectionIds}
               contextMenuItems={canvasMenuItems}
+              motionDrawing={motionDrawing}
+              onMotionDrawingChange={setMotionDrawing}
+              motionSelectedSeg={motionSelectedSeg}
+              onMotionSelectSeg={setMotionSelectedSeg}
+              onMotionPathChange={setSelectedMotionPath}
+              onSetCenterCanvas={(x, y) => setSelectedCenter(x, scene.canvas.h - y)}
             />
           </div>
           <Splitter
@@ -1584,7 +1857,18 @@ export default function App() {
                 setPlayhead(sel.keyframe.t);
                 setPlaying(false);
               }}
-              onClearKeyframeSelection={() => setSelectedKeyframe(null)}
+              onClearKeyframeSelection={() => {
+                setSelectedKeyframe(null);
+                setSelectedKeyframes([]);
+              }}
+              multiSelected={selectedKeyframes}
+              onToggleMultiSelect={toggleKeyframeMultiSelect}
+              onDeleteTrack={(objectId, prop) => {
+                updateActiveState((st) => deleteTrack(st, objectId, prop), `deltrack:${objectId}:${prop}`);
+                setSelectedKeyframes([]);
+                setStatus(`已删除属性「${prop}」的全部关键帧`);
+              }}
+              onPackLeadingEmpty={packLeadingEmpty}
               onMoveKeyframe={(objectId, prop, index, newT) => {
                 updateActiveState((st) => {
                   const { state: next, index: newIndex } = moveKeyframe(st, objectId, prop, index, newT);
@@ -1662,6 +1946,14 @@ export default function App() {
             onApplyShapePath={applyShapePath}
             onSmoothAllPath={smoothAllPath}
             onCornerAllPath={cornerAllPath}
+            onChangeCornerRadius={changeCornerRadius}
+            onSetCenter={setSelectedCenter}
+            onMorphTo={morphSelectedTo}
+            onMotionPathChange={setSelectedMotionPath}
+            motionDrawing={motionDrawing}
+            onToggleMotionDrawing={setMotionDrawing}
+            motionSelectedSeg={motionSelectedSeg}
+            onSelectMotionSeg={setMotionSelectedSeg}
           />
         </aside>
       </div>

@@ -11,7 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { LarkObject, ObjType } from '../model/schema';
-import { SHAPE_PRESETS } from '../runtime/pathMorph';
+import { LINE_PRESETS, SHAPE_PRESETS } from '../runtime/pathMorph';
 import { ContextMenu } from '../ui/Menu';
 import { TYPE_ICON, TYPE_LABEL } from './labels';
 import { Tip } from '../ui/Tooltip';
@@ -76,6 +76,18 @@ export function ObjectList({
       <div className="shape-palette">
         {SHAPE_PRESETS.map((s) => (
           <Tip key={s.type} content={`添加${s.label}`}>
+            <button type="button" onClick={() => onAdd(s.type)}>
+              <span className="shape-icon">{s.icon}</span>
+              <span>{s.label}</span>
+            </button>
+          </Tip>
+        ))}
+      </div>
+
+      <div className="palette-title">线条</div>
+      <div className="shape-palette shape-palette-lines">
+        {LINE_PRESETS.map((s) => (
+          <Tip key={s.type} content={`添加${s.label}（开放路径 + 描边，可在右侧调描边宽度）`}>
             <button type="button" onClick={() => onAdd(s.type)}>
               <span className="shape-icon">{s.icon}</span>
               <span>{s.label}</span>
