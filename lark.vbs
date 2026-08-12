@@ -5,6 +5,7 @@ Option Explicit
 
 Dim sh, fso, here, electron, distIndex, distMain, logFile, rc
 Dim nodeDir, nodeExe, npmCmd, envPath
+Dim lockFile, installedMarker
 
 Set sh = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
@@ -16,6 +17,78 @@ logFile = sh.ExpandEnvironmentStrings("%TEMP%") & "\lark_launch.log"
 electron = here & "\node_modules\electron\dist\electron.exe"
 distIndex = here & "\dist\index.html"
 distMain = here & "\dist-electron\main.js"
+lockFile = here & "\package-lock.json"
+' npm rewrites this whenever it changes the tree; reliable "installed at" stamp.
+installedMarker = here & "\node_modules\.package-lock.json"
+
+' Newest DateLastModified under a folder tree, or 0 if absent.
+Function NewestMTime(folderPath)
+  Dim f, sub_, fl, t, best
+  best = 0
+  If Not fso.FolderExists(folderPath) Then
+    NewestMTime = 0
+    Exit Function
+  End If
+  Set f = fso.GetFolder(folderPath)
+  For Each fl In f.Files
+    t = fl.DateLastModified
+    If t > best Then best = t
+  Next
+  For Each sub_ In f.SubFolders
+    t = NewestMTime(sub_.Path)
+    If t > best Then best = t
+  Next
+  NewestMTime = best
+End Function
+
+Function FileMTime(p)
+  If fso.FileExists(p) Then
+    FileMTime = fso.GetFile(p).DateLastModified
+  Else
+    FileMTime = 0
+  End If
+End Function
+
+Function Newer(a, b)
+  If a > b Then Newer = a Else Newer = b
+End Function
+
+' True when dist\ is missing or older than any input that feeds it.
+Function BuildIsStale()
+  Dim builtAt, srcAt
+  If (Not fso.FileExists(distIndex)) Or (Not fso.FileExists(distMain)) Then
+    BuildIsStale = True
+    Exit Function
+  End If
+  ' Oldest artifact decides: a half-finished build must still count as stale.
+  builtAt = FileMTime(distIndex)
+  If FileMTime(distMain) < builtAt Then builtAt = FileMTime(distMain)
+
+  srcAt = NewestMTime(here & "\src")
+  srcAt = Newer(srcAt, NewestMTime(here & "\electron"))
+  srcAt = Newer(srcAt, FileMTime(here & "\index.html"))
+  srcAt = Newer(srcAt, FileMTime(here & "\vite.config.ts"))
+  srcAt = Newer(srcAt, FileMTime(here & "\package.json"))
+
+  BuildIsStale = (srcAt > builtAt)
+End Function
+
+' True when package-lock.json moved ahead of the installed tree.
+Function InstallIsStale()
+  If Not fso.FileExists(electron) Then
+    InstallIsStale = True
+    Exit Function
+  End If
+  If Not fso.FileExists(lockFile) Then
+    InstallIsStale = False
+    Exit Function
+  End If
+  If Not fso.FileExists(installedMarker) Then
+    InstallIsStale = False
+    Exit Function
+  End If
+  InstallIsStale = (FileMTime(lockFile) > FileMTime(installedMarker))
+End Function
 
 Function TryNodeDir(p)
   TryNodeDir = False
@@ -60,6 +133,13 @@ Function RunHidden(cmd)
   RunHidden = sh.Run("cmd /c " & cmd, 0, True)
 End Function
 
+' Install/build take tens of seconds. Run them in a visible console with a
+' banner, otherwise a double-click looks like nothing happened.
+Function RunVisible(banner, cmd)
+  RunVisible = sh.Run("cmd /c title Lark - " & banner & " && echo " & banner & _
+                      " && echo. && " & cmd, 1, True)
+End Function
+
 If Not FindNode() Then
   MsgBox "Node.js not found." & vbCrLf & vbCrLf & _
          "Install LTS from https://nodejs.org/" & vbCrLf & _
@@ -78,16 +158,20 @@ sh.Environment("PROCESS").Remove("ELECTRON_RUN_AS_NODE")
 On Error GoTo 0
 sh.Environment("PROCESS")("ELECTRON_MIRROR") = "https://npmmirror.com/mirrors/electron/"
 
-If Not fso.FileExists(electron) Then
-  rc = RunHidden("""" & npmCmd & """ install > """ & logFile & """ 2>&1")
+If InstallIsStale() Then
+  rc = RunVisible("installing dependencies, please wait...", _
+                  """" & npmCmd & """ install > """ & logFile & """ 2>&1")
   If rc <> 0 Or Not fso.FileExists(electron) Then
     MsgBox "npm install failed." & vbCrLf & "Log: " & logFile, vbCritical, "Lark"
     WScript.Quit 1
   End If
 End If
 
-If (Not fso.FileExists(distIndex)) Or (Not fso.FileExists(distMain)) Then
-  rc = RunHidden("""" & npmCmd & """ run build > """ & logFile & """ 2>&1")
+' Rebuild whenever sources moved ahead of dist\, so `git pull` + double-click
+' never silently launches the previous build.
+If BuildIsStale() Then
+  rc = RunVisible("code changed - rebuilding, please wait...", _
+                  """" & npmCmd & """ run build > """ & logFile & """ 2>&1")
   If rc <> 0 Or Not fso.FileExists(distIndex) Or Not fso.FileExists(distMain) Then
     MsgBox "Build failed." & vbCrLf & "Log: " & logFile, vbCritical, "Lark"
     WScript.Quit 1
