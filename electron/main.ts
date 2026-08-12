@@ -23,6 +23,7 @@ function createWindow() {
   win.setMenuBarVisibility(false);
 
   win.once('ready-to-show', () => {
+    win.maximize();
     win.show();
     win.focus();
   });
@@ -57,6 +58,17 @@ ipcMain.handle('dialog:openLark', async () => {
   const filePath = result.filePaths[0];
   const content = fs.readFileSync(filePath, 'utf-8');
   return { filePath, content };
+});
+
+/** 按路径直接读取（用于恢复上次工程） */
+ipcMain.handle('fs:readLark', async (_e, filePath: string) => {
+  if (!filePath || typeof filePath !== 'string') return null;
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    return { filePath, content: fs.readFileSync(filePath, 'utf-8') };
+  } catch {
+    return null;
+  }
 });
 
 ipcMain.handle('dialog:saveLark', async (_e, payload: { content: string; filePath?: string }) => {

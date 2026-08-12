@@ -1,7 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Diamond, Frame, PenTool, SlidersHorizontal, Spline, Squircle } from 'lucide-react';
-import { AnimatableProp, EaseCurve, Keyframe, LarkObject, LarkState, ObjType, getPropValue } from '../model/schema';
-import { SHAPE_PRESETS } from '../runtime/pathMorph';
+import {
+  AnimatableProp,
+  EaseCurve,
+  Keyframe,
+  LarkObject,
+  LarkState,
+  MotionPath,
+  ObjType,
+  getPropValue,
+} from '../model/schema';
+import { LINE_PRESETS, SHAPE_PRESETS } from '../runtime/pathMorph';
+import { AppearancePanel, CenterFields, MorphPanel, MotionPathPanel } from './MotionMorphPanels';
 import { ColorField } from '../ui/ColorField';
 import { Tip } from '../ui/Tooltip';
 import { KeyframeDetail, SelectedKeyframe } from './KeyframeDetail';
@@ -31,6 +41,15 @@ interface Props {
   onApplyShapePath: (type: ObjType) => void;
   onSmoothAllPath: () => void;
   onCornerAllPath: () => void;
+  onChangeCornerRadius: (r: number) => void;
+  /** 中心坐标（左下角为原点，Y 向上） */
+  onSetCenter: (dispX: number, dispY: number) => void;
+  onMorphTo: (toId: string, t0: number, t1: number, curve: EaseCurve) => void;
+  onMotionPathChange: (mp: MotionPath | undefined) => void;
+  motionDrawing: boolean;
+  onToggleMotionDrawing: (on: boolean) => void;
+  motionSelectedSeg: number | null;
+  onSelectMotionSeg: (i: number | null) => void;
 }
 
 const ANIM_PROPS: {
@@ -81,6 +100,14 @@ export function Inspector({
   onApplyShapePath,
   onSmoothAllPath,
   onCornerAllPath,
+  onChangeCornerRadius,
+  onSetCenter,
+  onMorphTo,
+  onMotionPathChange,
+  motionDrawing,
+  onToggleMotionDrawing,
+  motionSelectedSeg,
+  onSelectMotionSeg,
 }: Props) {
   if (!object) {
     return (
@@ -241,6 +268,15 @@ export function Inspector({
             </Tip>
           ))}
         </div>
+        <div className="shape-preset-grid shape-palette-lines">
+          {LINE_PRESETS.map((s) => (
+            <Tip key={s.type} content={`应用为${s.label}（开放路径 + 描边）`}>
+              <button type="button" onClick={() => onApplyShapePath(s.type)}>
+                {s.icon}
+              </button>
+            </Tip>
+          ))}
+        </div>
         <div className="anchor-presets">
           <button type="button" onClick={onConvertToPath}>
             <Squircle size={12} />
@@ -271,6 +307,14 @@ export function Inspector({
         颜色
         <ColorField value={p.color} onChange={(hex) => onChangeProp('color', hex, autoKeyframe)} />
       </div>
+
+      <AppearancePanel
+        object={object}
+        onChangeProp={onChangeProp}
+        onChangeCornerRadius={onChangeCornerRadius}
+      />
+
+      <CenterFields object={object} canvasH={canvas.h} onSetCenter={onSetCenter} />
 
       <label className="field">
         视线权重
@@ -396,6 +440,27 @@ export function Inspector({
           右侧
         </button>
       </div>
+
+      <MotionPathPanel
+        object={object}
+        canvasH={canvas.h}
+        stateDuration={state?.duration ?? 1}
+        drawing={motionDrawing}
+        onToggleDrawing={onToggleMotionDrawing}
+        selectedSeg={motionSelectedSeg}
+        onSelectSeg={onSelectMotionSeg}
+        onChange={onMotionPathChange}
+      />
+
+      {others.length > 0 && (
+        <MorphPanel
+          object={object}
+          others={others}
+          playhead={playhead}
+          stateDuration={state?.duration ?? 1}
+          onMorphTo={onMorphTo}
+        />
+      )}
 
       <h4>出现 / 消失</h4>
       <AppearEditor

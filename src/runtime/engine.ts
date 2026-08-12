@@ -12,62 +12,13 @@ import {
   cloneScene,
   defaultProps,
   getPropValue,
-  parseBezier,
   setPropValue,
 } from '../model/schema';
 import { decodePath, encodePath, isPathJson, lerpPath } from './pathMorph';
+import { applyMotionPathToObject } from './motionPath';
+import { bezierEase, ease } from './ease';
 
-/** Solve the cubic bezier for y at a given x (Newton, bisection fallback). */
-export function bezierEase(x: number, x1: number, y1: number, x2: number, y2: number): number {
-  const cx = 3 * x1;
-  const bx = 3 * (x2 - x1) - cx;
-  const ax = 1 - cx - bx;
-  const cy = 3 * y1;
-  const by = 3 * (y2 - y1) - cy;
-  const ay = 1 - cy - by;
-  const sampleX = (u: number) => ((ax * u + bx) * u + cx) * u;
-  const sampleY = (u: number) => ((ay * u + by) * u + cy) * u;
-  const slopeX = (u: number) => (3 * ax * u + 2 * bx) * u + cx;
-
-  let u = x;
-  for (let i = 0; i < 8; i++) {
-    const dx = sampleX(u) - x;
-    if (Math.abs(dx) < 1e-6) return sampleY(u);
-    const d = slopeX(u);
-    if (Math.abs(d) < 1e-6) break;
-    u -= dx / d;
-  }
-
-  let lo = 0;
-  let hi = 1;
-  u = x;
-  for (let i = 0; i < 24 && hi - lo > 1e-7; i++) {
-    const sx = sampleX(u);
-    if (Math.abs(sx - x) < 1e-6) break;
-    if (sx < x) lo = u;
-    else hi = u;
-    u = (lo + hi) / 2;
-  }
-  return sampleY(u);
-}
-
-export function ease(t: number, curve: EaseCurve): number {
-  const x = Math.min(1, Math.max(0, t));
-  switch (curve) {
-    case 'easeIn':
-      return x * x;
-    case 'easeOut':
-      return 1 - (1 - x) * (1 - x);
-    case 'easeInOut':
-      return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
-    case 'linear':
-      return x;
-    default: {
-      const b = parseBezier(curve);
-      return b ? bezierEase(x, b[0], b[1], b[2], b[3]) : x;
-    }
-  }
-}
+export { bezierEase, ease };
 
 function lerpNum(a: number, b: number, t: number): number {
   return a + (b - a) * t;
@@ -105,7 +56,12 @@ export function sampleTrack(track: Track, time: number): number | string | undef
       if (track.prop === 'path' || (isPathJson(a.value) && isPathJson(b.value))) {
         const pa = decodePath(a.value);
         const pb = decodePath(b.value);
-        if (pa && pb) return encodePath(lerpPath(pa, pb, u));
+        if (pa && pb) {
+          // 端点直接用原路径，避免重采样导致与画布不一致
+          if (u <= 1e-6) return a.value;
+          if (u >= 1 - 1e-6) return b.value;
+          return encodePath(lerpPath(pa, pb, u));
+        }
       }
       if (typeof a.value === 'string' || typeof b.value === 'string') {
         if (String(a.value).startsWith('#') || String(b.value).startsWith('#')) {
@@ -134,7 +90,14 @@ export function applyTracks(obj: LarkObject, tracks: Track[], time: number): Lar
       }
       continue;
     }
+    // 启用运动轨迹时，frame.x/y 由轨迹覆盖，跳过位置轨道避免冲突
+    if (next.motionPath?.enabled && (track.prop === 'frame.x' || track.prop === 'frame.y')) {
+      continue;
+    }
     setPropValue(next, track.prop, v);
+  }
+  if (next.motionPath?.enabled) {
+    applyMotionPathToObject(next, time);
   }
   return next;
 }
@@ -172,6 +135,7 @@ function lerpProps(a: ObjectProps, b: ObjectProps, t: number): ObjectProps {
     lookWeight: lerpNum(a.lookWeight, b.lookWeight, t),
     flipH: t < 0.5 ? a.flipH : b.flipH,
     flipV: t < 0.5 ? a.flipV : b.flipV,
+    cornerRadius: lerpNum(a.cornerRadius ?? 0, b.cornerRadius ?? 0, t),
     appear: b.appear,
     disappear: b.disappear,
   };
@@ -416,6 +380,110 @@ export function updateKeyframe(
   track.keyframes.sort((a, b) => a.t - b.t);
   const newIndex = track.keyframes.indexOf(marker);
   return { state: next, index: newIndex < 0 ? index : newIndex };
+}
+
+/** 删除某物体某属性的整条轨道（全部关键帧） */
+export function deleteTrack(
+  state: LarkState,
+  objectId: string,
+  prop: AnimatableProp | string,
+): LarkState {
+  const next = JSON.parse(JSON.stringify(state)) as LarkState;
+  next.tracks = next.tracks.filter((tr) => !(tr.objectId === objectId && tr.prop === prop));
+  return next;
+}
+
+/**
+ * 当前状态里「内容」最早出现的时间：关键帧 + 运动轨迹时间窗。
+ * 用于把前面的空白收紧到末尾。
+ */
+export function earliestContentTime(state: LarkState): number {
+  let min = Infinity;
+  for (const tr of state.tracks) {
+    for (const kf of tr.keyframes) {
+      if (Number.isFinite(kf.t)) min = Math.min(min, kf.t);
+    }
+  }
+  for (const o of state.objects) {
+    const mp = o.motionPath;
+    if (!mp?.points?.length) continue;
+    if (Number.isFinite(mp.t0)) min = Math.min(min, mp.t0);
+    if (Number.isFinite(mp.t1)) min = Math.min(min, mp.t1);
+    for (const s of mp.segments || []) {
+      if (Number.isFinite(s.t0)) min = Math.min(min, s.t0);
+      if (Number.isFinite(s.t1)) min = Math.min(min, s.t1);
+    }
+  }
+  return Number.isFinite(min) ? Math.max(0, min) : 0;
+}
+
+function shiftMotionPathTimes(mp: NonNullable<LarkObject['motionPath']>, cut: number) {
+  mp.t0 = Math.max(0, mp.t0 - cut);
+  mp.t1 = Math.max(0, mp.t1 - cut);
+  if (mp.segments?.length) {
+    mp.segments = mp.segments.map((s) => ({
+      t0: Math.max(0, s.t0 - cut),
+      t1: Math.max(0, s.t1 - cut),
+    }));
+  }
+}
+
+/**
+ * 把 [0, cutBefore) 这段时间挪到动画末尾：内容整体前移 cutBefore，总时长不变。
+ * 落在切割点之前的关键帧会被删除。
+ */
+export function moveLeadingTimeToEnd(
+  state: LarkState,
+  cutBefore: number,
+): { state: LarkState; shifted: number; removed: number } {
+  const cut = Math.max(0, cutBefore);
+  if (cut < 1e-4) return { state, shifted: 0, removed: 0 };
+
+  const next = JSON.parse(JSON.stringify(state)) as LarkState;
+  let removed = 0;
+
+  for (const tr of next.tracks) {
+    const kept: Keyframe[] = [];
+    for (const kf of tr.keyframes) {
+      if (kf.t < cut - 1e-6) {
+        removed += 1;
+        continue;
+      }
+      kept.push({ ...kf, t: Math.max(0, kf.t - cut) });
+    }
+    tr.keyframes = kept;
+  }
+  next.tracks = next.tracks.filter((tr) => tr.keyframes.length > 0);
+
+  for (const o of next.objects) {
+    if (!o.motionPath?.points?.length) continue;
+    const mp = o.motionPath;
+    const maxT = Math.max(mp.t0, mp.t1, ...(mp.segments || []).flatMap((s) => [s.t0, s.t1]));
+    if (maxT < cut - 1e-6) {
+      // 整条轨迹都在空白里：贴到 0 并压成极短
+      const span = Math.abs(mp.t1 - mp.t0);
+      mp.t0 = 0;
+      mp.t1 = Math.max(0.05, span);
+      if (mp.segments?.length) {
+        const n = mp.segments.length;
+        const step = mp.t1 / n;
+        mp.segments = mp.segments.map((_, i) => ({ t0: step * i, t1: step * (i + 1) }));
+      }
+    } else {
+      shiftMotionPathTimes(mp, cut);
+    }
+  }
+
+  return { state: next, shifted: cut, removed };
+}
+
+/** 自动检测前空白（最早关键帧/轨迹之前），挪到末尾 */
+export function packLeadingEmptyTime(state: LarkState): {
+  state: LarkState;
+  shifted: number;
+  removed: number;
+} {
+  return moveLeadingTimeToEnd(state, earliestContentTime(state));
 }
 
 export { cloneScene, defaultProps, getPropValue };

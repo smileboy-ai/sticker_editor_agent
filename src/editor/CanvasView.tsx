@@ -1,9 +1,24 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
-import { Crosshair, Grid3x3, Layers2, Magnet, Maximize2, Minus, Plus } from 'lucide-react';
-import { LarkObject, PathPoint, Scene, Vec2, getActiveState } from '../model/schema';
+import { Crosshair, Grid3x3, Layers2, Magnet, Maximize2, Minus, PenLine, Plus, Route } from 'lucide-react';
+import { LarkObject, MotionPath, PathPoint, Scene, Vec2, getActiveState } from '../model/schema';
 import { resolveObjects, TransitionState } from '../runtime/engine';
-import { renderScene, hitTest, getObjectBounds, getScaledBounds } from '../runtime/render';
+import {
+  renderScene,
+  hitTest,
+  getObjectBounds,
+  getObjectCenter,
+  getScaledBounds,
+} from '../runtime/render';
 import { moveAnchor, moveHandle, normalizePath, togglePointSmooth } from '../runtime/pathEdit';
+import {
+  appendMotionSegment,
+  deleteMotionSegment,
+  hitTestMotionSegment,
+  moveMotionAnchor,
+  moveMotionHandle,
+  toggleMotionPointSmooth,
+  withSyncedSegmentTimings,
+} from '../runtime/motionPath';
 import { ContextMenu, MenuEntry } from '../ui/Menu';
 import { Tip } from '../ui/Tooltip';
 
@@ -22,9 +37,27 @@ interface Props {
   selectionIds: string[];
   onSelectionChange: (ids: string[]) => void;
   contextMenuItems: MenuEntry[];
+  /** 轨迹绘制模式：画布点击加锚点 */
+  motionDrawing: boolean;
+  onMotionDrawingChange: (on: boolean) => void;
+  motionSelectedSeg: number | null;
+  onMotionSelectSeg: (i: number | null) => void;
+  onMotionPathChange: (mp: MotionPath | undefined) => void;
+  /** 设置中心（画布坐标），用于拖动红色中心点 */
+  onSetCenterCanvas: (x: number, y: number) => void;
 }
 
-type DragMode = 'move' | 'resize-br' | 'path-point' | 'path-in' | 'path-out' | null;
+type DragMode =
+  | 'move'
+  | 'resize-br'
+  | 'path-point'
+  | 'path-in'
+  | 'path-out'
+  | 'motion-anchor'
+  | 'motion-in'
+  | 'motion-out'
+  | 'center'
+  | null;
 
 const MIN_SCALE = 0.25;
 /**
@@ -107,6 +140,12 @@ export function CanvasView({
   selectionIds,
   onSelectionChange,
   contextMenuItems,
+  motionDrawing,
+  onMotionDrawingChange,
+  motionSelectedSeg,
+  onMotionSelectSeg,
+  onMotionPathChange,
+  onSetCenterCanvas,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -122,6 +161,8 @@ export function CanvasView({
   const [panning, setPanning] = useState(false);
   const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const marqueeRef = useRef<{ x0: number; y0: number } | null>(null);
+  const [showMotionPaths, setShowMotionPaths] = useState(true);
+  const [hoverCenter, setHoverCenter] = useState(false);
 
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -274,6 +315,12 @@ export function CanvasView({
       background: '#111114',
       grid: showGrid ? { size: gridSize, hairline: 1 / view.scale } : null,
       onion: onionLayers,
+      viewScale: view.scale,
+      showMotionPaths: showMotionPaths && !playing,
+      motionPathEditId: motionDrawing ? selectedId : null,
+      motionPathSelectedSeg: motionSelectedSeg,
+      showCenterMark: !playing,
+      showCoordLabel: hoverCenter,
     });
 
     if (marquee) {
@@ -364,6 +411,42 @@ export function CanvasView({
     return null;
   };
 
+  /** 当前选中物体在播放头上的运动轨迹（画布坐标） */
+  const selectedMotion = (): MotionPath | undefined => {
+    if (!selectedId) return undefined;
+    return state.objects.find((o) => o.id === selectedId)?.motionPath;
+  };
+
+  /** 轨迹锚点 / 手柄命中（画布坐标，不需要 bounds 映射） */
+  const hitMotionEdit = (mp: MotionPath, p: Vec2) => {
+    const pts = normalizePath(mp.points);
+    const handleThresh = 8 / view.scale;
+    const anchorThresh = 6 / view.scale;
+    for (let i = 0; i < pts.length; i++) {
+      const pt = pts[i];
+      if (pt.ox != null && pt.oy != null && Math.hypot(p.x - pt.ox, p.y - pt.oy) < handleThresh) {
+        return { index: i, kind: 'out' as const };
+      }
+      if (pt.ix != null && pt.iy != null && Math.hypot(p.x - pt.ix, p.y - pt.iy) < handleThresh) {
+        return { index: i, kind: 'in' as const };
+      }
+    }
+    for (let i = 0; i < pts.length; i++) {
+      if (Math.hypot(p.x - pts[i].x, p.y - pts[i].y) < anchorThresh) {
+        return { index: i, kind: 'anchor' as const };
+      }
+    }
+    return null;
+  };
+
+  const nearCenter = (p: Vec2) => {
+    if (!selectedId || playing) return false;
+    const item = resolved.find((r) => r.object.id === selectedId);
+    if (!item) return false;
+    const c = getObjectCenter(item.object, item.scaleMul);
+    return Math.hypot(p.x - c.x, p.y - c.y) < 7 / view.scale;
+  };
+
   const startPan = (e: React.MouseEvent) => {
     pan.current = { startX: e.clientX, startY: e.clientY, ox: view.x, oy: view.y };
     setPanning(true);
@@ -379,6 +462,57 @@ export function CanvasView({
     if (e.button !== 0) return;
 
     const p = toLocal(e);
+
+    // 轨迹编辑优先：手柄/锚点 > 命中物体 > 空白加点
+    if (selectedId && !playing && showMotionPaths) {
+      const mp = selectedMotion();
+      if (mp?.points.length) {
+        const hit = hitMotionEdit(mp, p);
+        if (hit) {
+          onDragStart?.();
+          drag.current = {
+            mode: hit.kind === 'anchor' ? 'motion-anchor' : hit.kind === 'in' ? 'motion-in' : 'motion-out',
+            start: p,
+            id: selectedId,
+            pointIndex: hit.index,
+            originPath: normalizePath(JSON.parse(JSON.stringify(mp.points))),
+            mirror: e.altKey,
+          };
+          return;
+        }
+      }
+      if (motionDrawing && !hitTest(resolved, p.x, p.y)) {
+        // 空白处点击：首段起点用当前中心，其后追加锚点
+        const item = resolved.find((r) => r.object.id === selectedId);
+        const c = item ? getObjectCenter(item.object, item.scaleMul) : { x: p.x, y: p.y };
+        const dur = Math.max(0.2, state.duration || 1);
+        if (!mp?.points.length) {
+          onMotionPathChange({
+            points: [
+              { x: c.x, y: c.y },
+              { x: p.x, y: p.y },
+            ],
+            enabled: true,
+            t0: 0,
+            t1: dur,
+            curve: 'linear',
+            closed: false,
+            segments: [{ t0: 0, t1: dur }],
+          });
+        } else {
+          const last = mp.segments?.[mp.segments.length - 1];
+          const t0 = last ? last.t1 : mp.t1;
+          onMotionPathChange(appendMotionSegment(mp, p, t0, t0 + Math.max(0.2, dur / 4)));
+        }
+        return;
+      }
+    }
+
+    if (nearCenter(p)) {
+      onDragStart?.();
+      drag.current = { mode: 'center', start: p, id: selectedId ?? undefined };
+      return;
+    }
 
     if (selectedId && !playing) {
       const hit = hitPathEdit(selectedId, p);
@@ -443,8 +577,41 @@ export function CanvasView({
       setMarquee({ ...marqueeRef.current, x1: p.x, y1: p.y });
       return;
     }
+    if (!drag.current && !playing) {
+      setHoverCenter(nearCenter(toLocal(e)));
+    }
     if (!drag.current || !drag.current.id) return;
     const p = toLocal(e);
+
+    if (drag.current.mode === 'center') {
+      onSetCenterCanvas(p.x, p.y);
+      return;
+    }
+
+    if (
+      (drag.current.mode === 'motion-anchor' ||
+        drag.current.mode === 'motion-in' ||
+        drag.current.mode === 'motion-out') &&
+      drag.current.originPath &&
+      drag.current.pointIndex != null
+    ) {
+      const mp = selectedMotion();
+      if (!mp) return;
+      const idx = drag.current.pointIndex;
+      const pts =
+        drag.current.mode === 'motion-anchor'
+          ? moveMotionAnchor(drag.current.originPath, idx, p.x, p.y)
+          : moveMotionHandle(
+              drag.current.originPath,
+              idx,
+              drag.current.mode === 'motion-in' ? 'in' : 'out',
+              p.x,
+              p.y,
+              !!(drag.current.mirror || e.altKey),
+            );
+      onMotionPathChange({ ...mp, points: pts });
+      return;
+    }
 
     if (
       (drag.current.mode === 'path-point' ||
@@ -541,6 +708,24 @@ export function CanvasView({
   const onDoubleClick = (e: React.MouseEvent) => {
     if (!selectedId || playing) return;
     const p = toLocal(e);
+
+    // 轨迹锚点双击：切换平滑 / 直角
+    if (showMotionPaths) {
+      const mp = selectedMotion();
+      if (mp?.points.length) {
+        const mh = hitMotionEdit(mp, p);
+        if (mh?.kind === 'anchor') {
+          onDragStart?.();
+          onMotionPathChange({
+            ...mp,
+            points: toggleMotionPointSmooth(mp.points, mh.index, !!mp.closed),
+          });
+          onCommit();
+          return;
+        }
+      }
+    }
+
     const hit = hitPathEdit(selectedId, p);
     if (!hit || hit.kind !== 'point') return;
     const src = state.objects.find((o) => o.id === selectedId);
@@ -649,6 +834,36 @@ export function CanvasView({
 
         <div className="sep" />
 
+        <Tip content="显示 / 隐藏中心运动轨迹线（导出 GIF 始终不含轨迹）" side="bottom">
+          <button
+            type="button"
+            className={`toggle-chip${showMotionPaths ? ' on' : ''}`}
+            onClick={() => setShowMotionPaths((v) => !v)}
+          >
+            <Route size={12} />
+            轨迹
+          </button>
+        </Tip>
+        <Tip
+          content="画运动轨迹：选中物体后点此，在画布空白处点击加点 · 拖锚点/绿圆调弯曲 · 右键段可删除"
+          side="bottom"
+        >
+          <button
+            type="button"
+            className={`toggle-chip${motionDrawing ? ' on' : ''}`}
+            disabled={!selectedId}
+            onClick={() => {
+              if (!showMotionPaths) setShowMotionPaths(true);
+              onMotionDrawingChange(!motionDrawing);
+            }}
+          >
+            <PenLine size={12} />
+            {motionDrawing ? '完成轨迹' : '画轨迹'}
+          </button>
+        </Tip>
+
+        <div className="sep" />
+
         <Tip content="洋葱皮：叠显前后帧（红=之前，绿=之后）。播放时自动隐藏" side="bottom">
           <button
             type="button"
@@ -711,6 +926,22 @@ export function CanvasView({
             onContextMenu={(e) => {
               // pick what's under the cursor so the menu acts on it
               const p = toLocal(e);
+              // 右键落在轨迹段上：删除该段，不弹菜单
+              if (selectedId && !playing && showMotionPaths) {
+                const mp = selectedMotion();
+                if (mp?.points.length) {
+                  const seg = hitTestMotionSegment(mp.points, p.x, p.y, !!mp.closed, 7 / view.scale);
+                  if (seg != null) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onDragStart?.();
+                    onMotionPathChange(deleteMotionSegment(mp, seg));
+                    onMotionSelectSeg(null);
+                    onCommit();
+                    return;
+                  }
+                }
+              }
               const id = hitTest(resolved, p.x, p.y);
               if (id) {
                 if (!selectionIds.includes(id)) onSelectionChange([id]);

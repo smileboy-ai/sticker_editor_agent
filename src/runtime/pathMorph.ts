@@ -21,6 +21,40 @@ export function isPathJson(value: unknown): boolean {
   return !!decodePath(value);
 }
 
+/**
+ * 将路径锚点（及手柄）等比映射到铺满 0..1 包围盒，
+ * 避免转成路径后视觉上比原生图形更小，而 frame 尺寸不变。
+ */
+export function fitPathToUnitBox(points: PathPoint[]): PathPoint[] {
+  const pts = normalizePath(points);
+  if (!pts.length) return pts;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const p of pts) {
+    minX = Math.min(minX, p.x);
+    minY = Math.min(minY, p.y);
+    maxX = Math.max(maxX, p.x);
+    maxY = Math.max(maxY, p.y);
+  }
+  const bw = Math.max(1e-6, maxX - minX);
+  const bh = Math.max(1e-6, maxY - minY);
+  const mapX = (v: number) => (v - minX) / bw;
+  const mapY = (v: number) => (v - minY) / bh;
+  return pts.map((p) => ({
+    ...p,
+    x: mapX(p.x),
+    y: mapY(p.y),
+    ix: p.ix != null ? mapX(p.ix) : undefined,
+    iy: p.iy != null ? mapY(p.iy) : undefined,
+    ox: p.ox != null ? mapX(p.ox) : undefined,
+    oy: p.oy != null ? mapY(p.oy) : undefined,
+    cx: p.cx != null ? mapX(p.cx) : undefined,
+    cy: p.cy != null ? mapY(p.cy) : undefined,
+  }));
+}
+
 /** 椭圆采样为闭合路径（局部 0..1 坐标） */
 export function ellipseToPath(segments = 16): PathPoint[] {
   const n = Math.max(8, segments);
@@ -243,6 +277,86 @@ export function freePathPreset(): PathPoint[] {
   ]);
 }
 
+function regularPolygon(sides: number, startAngle = -Math.PI / 2): PathPoint[] {
+  const n = Math.max(3, sides);
+  const pts: PathPoint[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = startAngle + (i / n) * Math.PI * 2;
+    pts.push({ x: 0.5 + Math.cos(a) * 0.48, y: 0.5 + Math.sin(a) * 0.48 });
+  }
+  return fitPathToUnitBox(pts);
+}
+
+export function pentagonToPath(): PathPoint[] {
+  return regularPolygon(5);
+}
+
+export function parallelogramToPath(): PathPoint[] {
+  return fitPathToUnitBox([
+    { x: 0.22, y: 0 },
+    { x: 1, y: 0 },
+    { x: 0.78, y: 1 },
+    { x: 0, y: 1 },
+  ]);
+}
+
+/** 右箭头（实心） */
+export function arrowToPath(): PathPoint[] {
+  return fitPathToUnitBox([
+    { x: 0, y: 0.28 },
+    { x: 0.55, y: 0.28 },
+    { x: 0.55, y: 0.05 },
+    { x: 1, y: 0.5 },
+    { x: 0.55, y: 0.95 },
+    { x: 0.55, y: 0.72 },
+    { x: 0, y: 0.72 },
+  ]);
+}
+
+/** —— 线条类（开放路径 + 描边）—— */
+
+export function lineToPath(): PathPoint[] {
+  return [
+    { x: 0.05, y: 0.5 },
+    { x: 0.95, y: 0.5 },
+  ];
+}
+
+/** 带箭头的直线 */
+export function arrowLineToPath(): PathPoint[] {
+  return [
+    { x: 0.05, y: 0.5 },
+    { x: 0.72, y: 0.5 },
+    { x: 0.62, y: 0.28 },
+    { x: 0.95, y: 0.5 },
+    { x: 0.62, y: 0.72 },
+    { x: 0.72, y: 0.5 },
+  ];
+}
+
+export function zigzagToPath(peaks = 4): PathPoint[] {
+  const n = Math.max(2, peaks);
+  const pts: PathPoint[] = [];
+  for (let i = 0; i <= n; i++) {
+    pts.push({ x: 0.05 + (0.9 * i) / n, y: i % 2 === 0 ? 0.75 : 0.25 });
+  }
+  return pts;
+}
+
+/**
+ * 线条类物体：开放路径 + 描边渲染。
+ * 只含新引入的三种；`wave`/`arc` 在本仓库早已作为填充图形存在，
+ * 归类到这里会改变既有工程的观感。
+ */
+export function isStrokeType(type: ObjType): boolean {
+  return type === 'line' || type === 'arrowLine' || type === 'zigzag';
+}
+
+export function objectPathClosed(obj: { type: ObjType; closed?: boolean }): boolean {
+  if (obj.closed != null) return obj.closed;
+  return !isStrokeType(obj.type);
+}
+
 export interface ShapeDef {
   type: ObjType;
   label: string;
@@ -272,10 +386,22 @@ export const SHAPE_PRESETS: ShapeDef[] = [
   { type: 'cross', label: '十字', icon: '✚', toPath: crossToPath },
   { type: 'bolt', label: '闪电', icon: '⚡', toPath: boltToPath },
   { type: 'wave', label: '波浪', icon: '〜', toPath: () => waveToPath() },
+  { type: 'pentagon', label: '五边', icon: '⬠', toPath: pentagonToPath },
+  { type: 'parallelogram', label: '平行四边', icon: '▱', toPath: parallelogramToPath },
+  { type: 'arrow', label: '箭头', icon: '➤', toPath: arrowToPath },
   { type: 'path', label: '自由', icon: '✎', toPath: freePathPreset },
 ];
 
-const BY_TYPE = new Map(SHAPE_PRESETS.map((s) => [s.type, s]));
+/** 线条类调色板；与 SHAPE_PRESETS 共用一套查找表 */
+export const LINE_PRESETS: ShapeDef[] = [
+  { type: 'line', label: '直线', icon: '─', toPath: lineToPath },
+  { type: 'arrowLine', label: '箭头线', icon: '→', toPath: arrowLineToPath },
+  { type: 'zigzag', label: '折线', icon: '⋀', toPath: () => zigzagToPath() },
+];
+
+export const ALL_SHAPE_DEFS: ShapeDef[] = [...SHAPE_PRESETS, ...LINE_PRESETS];
+
+const BY_TYPE = new Map(ALL_SHAPE_DEFS.map((s) => [s.type, s]));
 
 export function getShapeDef(type: ObjType): ShapeDef | undefined {
   return BY_TYPE.get(type);
@@ -286,60 +412,316 @@ export function shapeToPath(type: ObjType): PathPoint[] {
   return (BY_TYPE.get(type) ?? BY_TYPE.get('path')!).toPath();
 }
 
-/** 把路径统一到 count 个点，便于形变插值 */
-export function resamplePath(points: PathPoint[], count: number): PathPoint[] {
-  const src = normalizePath(points);
-  if (!src.length) return ellipseToPath(count);
-  if (src.length === count) return src.map((p) => ({ ...p }));
+/** 圆角烘焙用的尖角折线底稿；曲线型图形回退到矩形 */
+export function sharpPolylineForType(type: ObjType): PathPoint[] {
+  switch (type) {
+    case 'rect':
+      return [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+        { x: 1, y: 1 },
+        { x: 0, y: 1 },
+      ];
+    case 'triangle':
+      return triangleToPath();
+    case 'diamond':
+      return diamondToPath();
+    case 'star':
+      return starToPath(5);
+    case 'burst':
+      return burstToPath(8);
+    case 'hexagon':
+      return hexagonToPath();
+    case 'pentagon':
+      return pentagonToPath();
+    case 'arrow':
+      return arrowToPath();
+    case 'cross':
+      return crossToPath();
+    case 'bolt':
+      return boltToPath();
+    case 'parallelogram':
+      return parallelogramToPath();
+    case 'trapezoid':
+      return trapezoidToPath();
+    default:
+      return sharpPolylineForType('rect');
+  }
+}
+
+function isPolylinePath(points: PathPoint[]) {
+  return normalizePath(points).every((p) => {
+    const hasCubic =
+      (p.ix != null && p.iy != null) || (p.ox != null && p.oy != null) || (p.cx != null && p.cy != null);
+    return !hasCubic;
+  });
+}
+
+/**
+ * 将尖角折线按圆角半径烘焙为可编辑路径：
+ * 每个角 → 切入点 + 圆角弧中点 + 切出点（弧中点可拖）。
+ */
+export function bakeCornerRadiusPath(
+  sharp: PathPoint[],
+  radiusPx: number,
+  w: number,
+  h: number,
+): PathPoint[] {
+  const pts = normalizePath(sharp).map((p) => ({ x: p.x, y: p.y }));
+  const n = pts.length;
+  if (n < 3) return pts;
+  const aw = Math.max(1e-6, w);
+  const ah = Math.max(1e-6, h);
+  if (radiusPx <= 0.01) return pts;
+
   const out: PathPoint[] = [];
-  for (let i = 0; i < count; i++) {
-    const t = (i / count) * src.length;
-    const i0 = Math.floor(t) % src.length;
-    const i1 = (i0 + 1) % src.length;
-    const u = t - Math.floor(t);
-    const a = src[i0];
-    const b = src[i1];
-    const mix = (va: number | undefined, vb: number | undefined, fa: number, fb: number) => {
-      const xa = va ?? fa;
-      const xb = vb ?? fb;
-      return xa + (xb - xa) * u;
+  for (let i = 0; i < n; i++) {
+    const prev = pts[(i - 1 + n) % n];
+    const cur = pts[i];
+    const next = pts[(i + 1) % n];
+    const P = { x: prev.x * aw, y: prev.y * ah };
+    const C = { x: cur.x * aw, y: cur.y * ah };
+    const N = { x: next.x * aw, y: next.y * ah };
+    const v1x = C.x - P.x;
+    const v1y = C.y - P.y;
+    const v2x = N.x - C.x;
+    const v2y = N.y - C.y;
+    const len1 = Math.hypot(v1x, v1y) || 1;
+    const len2 = Math.hypot(v2x, v2y) || 1;
+    const r = Math.min(radiusPx, len1 * 0.45, len2 * 0.45);
+    if (r < 0.35) {
+      out.push({ x: cur.x, y: cur.y });
+      continue;
+    }
+    const p1 = { x: C.x - (v1x / len1) * r, y: C.y - (v1y / len1) * r };
+    const p2 = { x: C.x + (v2x / len2) * r, y: C.y + (v2y / len2) * r };
+    // 二次弧中点（t=0.5）≈ 圆角轮廓中点，作为可拖路径点
+    const mid = {
+      x: 0.25 * p1.x + 0.5 * C.x + 0.25 * p2.x,
+      y: 0.25 * p1.y + 0.5 * C.y + 0.25 * p2.y,
     };
-    out.push({
-      x: a.x + (b.x - a.x) * u,
-      y: a.y + (b.y - a.y) * u,
-      ix: a.ix != null || b.ix != null ? mix(a.ix, b.ix, a.x, b.x) : undefined,
-      iy: a.iy != null || b.iy != null ? mix(a.iy, b.iy, a.y, b.y) : undefined,
-      ox: a.ox != null || b.ox != null ? mix(a.ox, b.ox, a.x, b.x) : undefined,
-      oy: a.oy != null || b.oy != null ? mix(a.oy, b.oy, a.y, b.y) : undefined,
-      smooth: u < 0.5 ? a.smooth : b.smooth,
-    });
+    out.push(
+      { x: p1.x / aw, y: p1.y / ah },
+      { x: mid.x / aw, y: mid.y / ah },
+      { x: p2.x / aw, y: p2.y / ah },
+    );
   }
   return out;
 }
 
+/** 解析/刷新圆角：写入 path，保留 sharpPath 底稿 */
+export function applyCornerRadiusToObject(
+  obj: {
+    type: ObjType;
+    path?: PathPoint[];
+    sharpPath?: PathPoint[];
+    props: { frame: { w: number; h: number }; cornerRadius: number };
+  },
+  radiusPx: number,
+) {
+  const r = Math.max(0, radiusPx);
+  const prevR = obj.props.cornerRadius ?? 0;
+
+  if (!obj.sharpPath?.length) {
+    if (obj.path?.length && isPolylinePath(obj.path) && prevR <= 0.01) {
+      obj.sharpPath = normalizePath(obj.path).map((p) => ({ x: p.x, y: p.y }));
+    } else {
+      const baseType = obj.type === 'path' ? 'rect' : obj.type;
+      obj.sharpPath = sharpPolylineForType(baseType);
+    }
+  }
+
+  obj.props.cornerRadius = r;
+  const w = Math.max(1, obj.props.frame.w);
+  const h = Math.max(1, obj.props.frame.h);
+  if (r <= 0.01) {
+    obj.path = normalizePath(obj.sharpPath).map((p) => ({ x: p.x, y: p.y }));
+  } else {
+    obj.path = bakeCornerRadiusPath(obj.sharpPath, Math.min(r, Math.min(w, h) / 2), w, h);
+  }
+}
+
+/** 三次贝塞尔上一点 */
+function cubicAt(
+  p0: { x: number; y: number },
+  c1: { x: number; y: number },
+  c2: { x: number; y: number },
+  p1: { x: number; y: number },
+  t: number,
+) {
+  const u = 1 - t;
+  const uu = u * u;
+  const tt = t * t;
+  return {
+    x: uu * u * p0.x + 3 * uu * t * c1.x + 3 * u * tt * c2.x + tt * t * p1.x,
+    y: uu * u * p0.y + 3 * uu * t * c1.y + 3 * u * tt * c2.y + tt * t * p1.y,
+  };
+}
+
+function pathSegmentControls(prev: PathPoint, cur: PathPoint) {
+  const p0 = { x: prev.x, y: prev.y };
+  const p1 = { x: cur.x, y: cur.y };
+  const hasOut = prev.ox != null && prev.oy != null;
+  const hasIn = cur.ix != null && cur.iy != null;
+  if (hasOut && hasIn) {
+    return { c1: { x: prev.ox!, y: prev.oy! }, c2: { x: cur.ix!, y: cur.iy! } };
+  }
+  if (hasOut) return { c1: { x: prev.ox!, y: prev.oy! }, c2: { ...p1 } };
+  if (hasIn) return { c1: { ...p0 }, c2: { x: cur.ix!, y: cur.iy! } };
+  return { c1: { ...p0 }, c2: { ...p1 } };
+}
+
+/** 将闭合路径展成密折线（沿贝塞尔采样） */
+function flattenClosedPath(points: PathPoint[], stepsPerSeg = 20): { x: number; y: number }[] {
+  const pts = normalizePath(points);
+  if (!pts.length) return [];
+  if (pts.length === 1) return [{ x: pts[0].x, y: pts[0].y }];
+  const out: { x: number; y: number }[] = [];
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const prev = pts[i];
+    const cur = pts[(i + 1) % n];
+    const p0 = { x: prev.x, y: prev.y };
+    const p1 = { x: cur.x, y: cur.y };
+    const { c1, c2 } = pathSegmentControls(prev, cur);
+    if (i === 0) out.push({ ...p0 });
+    for (let s = 1; s <= stepsPerSeg; s++) {
+      out.push(cubicAt(p0, c1, c2, p1, s / stepsPerSeg));
+    }
+  }
+  if (out.length > 1) {
+    const a = out[0];
+    const b = out[out.length - 1];
+    if (Math.hypot(a.x - b.x, a.y - b.y) < 1e-6) out.pop();
+  }
+  return out;
+}
+
+/** 按弧长均匀重采样闭合折线 */
+function resamplePolyline(pts: { x: number; y: number }[], count: number): { x: number; y: number }[] {
+  const cnt = count < 3 ? 3 : count;
+  if (!pts.length) return Array.from({ length: cnt }, () => ({ x: 0.5, y: 0.5 }));
+  if (pts.length === 1) return Array.from({ length: cnt }, () => ({ ...pts[0] }));
+
+  const n = pts.length;
+  const segLens: number[] = [];
+  let total = 0;
+  for (let i = 0; i < n; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % n];
+    const L = Math.hypot(b.x - a.x, b.y - a.y);
+    segLens.push(L);
+    total += L;
+  }
+  if (total < 1e-9) return Array.from({ length: cnt }, () => ({ ...pts[0] }));
+
+  const out: { x: number; y: number }[] = [];
+  for (let i = 0; i < cnt; i++) {
+    let target = (i / cnt) * total;
+    if (target >= total) target = total - 1e-9;
+    let acc = 0;
+    for (let s = 0; s < n; s++) {
+      const L = segLens[s];
+      if (acc + L >= target || s === n - 1) {
+        const u = L < 1e-9 ? 0 : (target - acc) / L;
+        const a = pts[s];
+        const b = pts[(s + 1) % n];
+        out.push({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u });
+        break;
+      }
+      acc += L;
+    }
+  }
+  return out;
+}
+
+function rotatePoly(pts: { x: number; y: number }[], shift: number) {
+  const n = pts.length;
+  const k = ((shift % n) + n) % n;
+  if (!k) return pts.map((p) => ({ ...p }));
+  return pts
+    .slice(k)
+    .concat(pts.slice(0, k))
+    .map((p) => ({ ...p }));
+}
+
+/** 循环错位 + 绕向翻转，使 B 与 A 对应点距离最小 */
+function bestAlignPoly(
+  a: { x: number; y: number }[],
+  b: { x: number; y: number }[],
+): { x: number; y: number }[] {
+  const n = a.length;
+  if (n < 3 || b.length !== n) return b.map((p) => ({ ...p }));
+
+  const score = (bb: { x: number; y: number }[]) => {
+    let s = 0;
+    for (let i = 0; i < n; i++) {
+      const dx = a[i].x - bb[i].x;
+      const dy = a[i].y - bb[i].y;
+      s += dx * dx + dy * dy;
+    }
+    return s;
+  };
+
+  let best = b.map((p) => ({ ...p }));
+  let bestScore = score(best);
+
+  for (let k = 1; k < n; k++) {
+    const cand = rotatePoly(b, k);
+    const sc = score(cand);
+    if (sc < bestScore) {
+      bestScore = sc;
+      best = cand;
+    }
+  }
+
+  const rev = b
+    .slice()
+    .reverse()
+    .map((p) => ({ ...p }));
+  for (let k = 0; k < n; k++) {
+    const cand = rotatePoly(rev, k);
+    const sc = score(cand);
+    if (sc < bestScore) {
+      bestScore = sc;
+      best = cand;
+    }
+  }
+  return best;
+}
+
+function morphSampleCount(aLen: number, bLen: number): number {
+  const n = Math.max(aLen, bLen, 16) * 4;
+  return Math.max(48, Math.min(96, n));
+}
+
+/**
+ * 把路径统一到 count 个点（沿真实曲线弧长采样）。
+ * 形变中间帧用折线点，避免按索引硬插导致乱形。
+ */
+export function resamplePath(points: PathPoint[], count: number): PathPoint[] {
+  const src = normalizePath(points);
+  if (!src.length) return ellipseToPath(Math.max(4, count));
+  const flat = flattenClosedPath(src, 24);
+  const resampled = resamplePolyline(flat, count);
+  return resampled.map((p) => ({ x: p.x, y: p.y }));
+}
+
 export function matchPathPair(a: PathPoint[], b: PathPoint[]): [PathPoint[], PathPoint[]] {
-  const n = Math.max(a.length, b.length, 8);
-  return [resamplePath(a, n), resamplePath(b, n)];
+  const n = morphSampleCount(a.length, b.length);
+  const pa = resamplePath(a, n);
+  const pb = resamplePath(b, n);
+  const aligned = bestAlignPoly(pa, pb);
+  return [pa, aligned.map((p) => ({ x: p.x, y: p.y }))];
 }
 
 export function lerpPath(a: PathPoint[], b: PathPoint[], t: number): PathPoint[] {
+  if (t <= 0) return normalizePath(a).map((p) => ({ ...p }));
+  if (t >= 1) return normalizePath(b).map((p) => ({ ...p }));
   const [pa, pb] = matchPathPair(a, b);
   return pa.map((p, i) => {
     const q = pb[i];
-    const mix = (va: number | undefined, vb: number | undefined, fa: number, fb: number) => {
-      const xa = va ?? fa;
-      const xb = vb ?? fb;
-      return xa + (xb - xa) * t;
-    };
-    return {
-      x: p.x + (q.x - p.x) * t,
-      y: p.y + (q.y - p.y) * t,
-      ix: p.ix != null || q.ix != null ? mix(p.ix, q.ix, p.x, q.x) : undefined,
-      iy: p.iy != null || q.iy != null ? mix(p.iy, q.iy, p.y, q.y) : undefined,
-      ox: p.ox != null || q.ox != null ? mix(p.ox, q.ox, p.x, q.x) : undefined,
-      oy: p.oy != null || q.oy != null ? mix(p.oy, q.oy, p.y, q.y) : undefined,
-      smooth: t < 0.5 ? p.smooth : q.smooth,
-    };
+    return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t };
   });
 }
 
