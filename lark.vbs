@@ -70,6 +70,12 @@ End If
 ' Prefer real Node/npm on PATH for this process
 envPath = sh.Environment("PROCESS")("PATH")
 sh.Environment("PROCESS")("PATH") = nodeDir & ";" & envPath
+
+' Set by VS Code / Cursor terminals. Electron would degrade to a plain Node
+' process and never open a window. Covers double-clicking this .vbs directly.
+On Error Resume Next
+sh.Environment("PROCESS").Remove("ELECTRON_RUN_AS_NODE")
+On Error GoTo 0
 sh.Environment("PROCESS")("ELECTRON_MIRROR") = "https://npmmirror.com/mirrors/electron/"
 
 If Not fso.FileExists(electron) Then
