@@ -9,7 +9,37 @@ import {
   defaultProps,
   uid,
 } from './schema';
-import { encodePath, shapeToPath } from '../runtime/pathMorph';
+import { SHAPE_PRESETS, encodePath, getShapeDef, shapeToPath } from '../runtime/pathMorph';
+
+/** Names an author or AI is likely to reach for that aren't in the registry. */
+const SHAPE_SYNONYMS: Record<string, ObjType> = {
+  circle: 'ellipse',
+  oval: 'ellipse',
+  dot: 'ellipse',
+  round: 'ellipse',
+  square: 'rect',
+  box: 'rect',
+  rectangle: 'rect',
+  capsule: 'pill',
+  stadium: 'pill',
+  blob: 'ellipse',
+  droplet: 'teardrop',
+  tear: 'teardrop',
+  lightning: 'bolt',
+  flash: 'bolt',
+  moon: 'crescent',
+  halfcircle: 'semicircle',
+  semi: 'semicircle',
+  curve: 'arc',
+  line: 'rect',
+  bar: 'rect',
+  plus: 'cross',
+  x: 'cross',
+  sparkle: 'burst',
+  hexagon6: 'hexagon',
+  free: 'path',
+  custom: 'path',
+};
 
 /**
  * Human-writable template format.
@@ -130,7 +160,19 @@ function buildObject(spec: TemplateObject, where: string): LarkObject {
     throw new TemplateError(`尺寸必须为正，实际 ${w}x${h}`, `${where} "${spec.name}"`);
   }
 
+  // An unknown shape used to fall through shapeToPath() to the default free
+  // path — the object silently rendered as a diamond with no warning at all.
   const type: ObjType = spec.shape ?? 'ellipse';
+  if (spec.shape && !getShapeDef(spec.shape)) {
+    const known = SHAPE_PRESETS.map((s) => s.type);
+    const guess = SHAPE_SYNONYMS[String(spec.shape).toLowerCase()];
+    throw new TemplateError(
+      `未知形状 "${spec.shape}"` +
+        (guess ? `，你是想用 "${guess}" 吗？` : '') +
+        `\n可用形状: ${known.join(', ')}`,
+      `${where} "${spec.name}"`,
+    );
+  }
   const autoLook = /^(eye|pupil|glint)_/.test(spec.name) ? 1 : 0;
 
   const o: LarkObject = {
@@ -160,6 +202,60 @@ function buildObject(spec: TemplateObject, where: string): LarkObject {
   return o;
 }
 
+/**
+ * One-to-one shorthands only.
+ *
+ * An earlier version also expanded `scale` into `scale.x` + `scale.y`. That was
+ * a mistake: an author who writes `scale` for the overall bounce *and* `scale.x`
+ * for an extra horizontal stretch then collides with themselves, and the failure
+ * is harder to understand than simply being told the property does not exist.
+ * Rejecting one-to-many shorthands pushes the author to write both axes
+ * explicitly, which cannot collide.
+ */
+const PROP_ALIASES: Record<string, AnimatableProp> = {
+  rotation: 'rotation.angle',
+  rotate: 'rotation.angle',
+  angle: 'rotation.angle',
+  alpha: 'opacity',
+  x: 'frame.x',
+  y: 'frame.y',
+  w: 'frame.w',
+  h: 'frame.h',
+  width: 'frame.w',
+  height: 'frame.h',
+};
+
+/** props that look singular but address two axes — must be written out */
+const SPLIT_HINTS: Record<string, [AnimatableProp, AnimatableProp]> = {
+  scale: ['scale.x', 'scale.y'],
+  translation: ['translation.x', 'translation.y'],
+  translate: ['translation.x', 'translation.y'],
+  position: ['frame.x', 'frame.y'],
+  size: ['frame.w', 'frame.h'],
+};
+
+function resolveProps(prop: string, at: string): AnimatableProp[] {
+  if (ANIMATABLE.includes(prop as AnimatableProp)) return [prop as AnimatableProp];
+
+  const alias = PROP_ALIASES[prop];
+  if (alias) return [alias];
+
+  const split = SPLIT_HINTS[prop];
+  if (split) {
+    throw new TemplateError(
+      `没有 "${prop}" 这个属性，它对应两个轴。请拆成两条轨道：${split[0]} 和 ${split[1]}\n` +
+        `（想等比变化就让两条 keys 内容相同；想只动一个轴就只写那一条。` +
+        `不要既写 "${prop}" 又写 "${split[0]}"，那会互相覆盖）`,
+      at,
+    );
+  }
+
+  throw new TemplateError(
+    `prop "${prop}" 不可动画。可用: ${ANIMATABLE.join(', ')}`,
+    at,
+  );
+}
+
 function buildTracks(
   specs: TemplateTrack[],
   byName: Map<string, LarkObject>,
@@ -167,15 +263,13 @@ function buildTracks(
   where: string,
 ): Track[] {
   const out: Track[] = [];
+  // one track per (object, prop): duplicates would fight over the same value
+  const claimed = new Map<string, string>();
+
   specs.forEach((spec, i) => {
     const at = `${where}[${i}]`;
     if (!spec || spec.on == null) throw new TemplateError('缺少 on（目标物体名）', at);
-    if (!ANIMATABLE.includes(spec.prop)) {
-      throw new TemplateError(
-        `prop "${spec.prop}" 不可动画。可用: ${ANIMATABLE.join(', ')}`,
-        at,
-      );
-    }
+    const props = resolveProps(spec.prop as string, at);
     if (!Array.isArray(spec.keys) || spec.keys.length < 2) {
       throw new TemplateError(
         `keys 至少需要 2 个关键帧，否则不会产生任何动画（当前 ${spec.keys?.length ?? 0} 个）`,
@@ -207,12 +301,26 @@ function buildTracks(
         last = t;
         let value = k[1];
         // convenience: a path track may name a shape instead of embedding points
-        if (spec.prop === 'path' && typeof value === 'string' && !value.startsWith('[')) {
+        if (props[0] === 'path' && typeof value === 'string' && !value.startsWith('[')) {
           value = encodePath(shapeToPath(value as ObjType));
         }
         return { t, value, curve: (k[2] as EaseCurve) ?? spec.curve ?? 'easeInOut' };
       });
-      out.push({ objectId: obj.id, prop: spec.prop, keyframes });
+
+      for (const prop of props) {
+        const key = `${name}::${prop}`;
+        const prev = claimed.get(key);
+        if (prev) {
+          throw new TemplateError(
+            `"${name}" 的 ${prop} 被两条轨道同时控制（另一条在 ${prev}）。` +
+              `合并成一条，否则后者会覆盖前者` +
+              (props.length > 1 ? `\n（注意 "${spec.prop}" 会展开为 ${props.join(' + ')}）` : ''),
+            at,
+          );
+        }
+        claimed.set(key, at);
+        out.push({ objectId: obj.id, prop, keyframes: keyframes.map((k) => ({ ...k })) });
+      }
     }
   });
   return out;

@@ -1680,6 +1680,52 @@ kbd {
 }
 
 /* ============================================================
+   Import error banner — loud on purpose; the status bar was too quiet
+   ============================================================ */
+.import-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  flex-shrink: 0;
+  padding: var(--sp-3);
+  color: var(--warn);
+  background: rgba(224, 169, 74, 0.12);
+  border-bottom: 1px solid rgba(224, 169, 74, 0.4);
+}
+.import-banner > svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.import-banner-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.import-banner-body strong {
+  font-size: var(--fs-md);
+  color: var(--text);
+}
+.import-banner-body pre {
+  margin: 0;
+  padding: var(--sp-2);
+  font-family: inherit;
+  font-size: var(--fs-base);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--warn);
+  background: rgba(0, 0, 0, 0.28);
+  border-radius: var(--r-2);
+  user-select: text;
+}
+.import-banner-tip {
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}
+
+/* ============================================================
    Expression composer
    ============================================================ */
 .composer-pop {

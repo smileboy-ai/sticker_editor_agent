@@ -465,6 +465,8 @@ export default function App() {
   const [playing, setPlaying] = useState(true);
   const [transition, setTransition] = useState<TransitionState | null>(null);
   const [status, setStatus] = useState('已加载示例：流汗（自动播放）');
+  /** import failures need to be impossible to miss — the status bar is too quiet */
+  const [banner, setBanner] = useState<{ title: string; detail: string } | null>(null);
   const [deviceHost, setDeviceHost] = useState(() => localStorage.getItem('lark.deviceHost') || '192.168.4.1');
   const [autoKeyframe, setAutoKeyframe] = useState(true);
   const [symmetry, setSymmetry] = useState(false);
@@ -1014,6 +1016,15 @@ export default function App() {
     });
   };
 
+  const reportImportError = (e: unknown, file: string) => {
+    const isTpl = e instanceof TemplateError;
+    setBanner({
+      title: isTpl ? `模板加载失败：${file}` : `打开失败：${file}`,
+      detail: e instanceof Error ? e.message : String(e),
+    });
+    setStatus(isTpl ? '模板有问题，见上方提示' : '打开失败，见上方提示');
+  };
+
   /**
    * Accepts either a full .lark scene or a hand/AI-authored template. Templates
    * are recognised by their `format` marker, or by states lacking ids (the
@@ -1070,7 +1081,7 @@ export default function App() {
         setStatus(`已打开 ${res.filePath}`);
       } catch (e) {
         // TemplateError carries the exact path, e.g. states[0].tracks[2]
-        setStatus(e instanceof TemplateError ? `模板有问题 — ${e.message}` : String(e));
+        reportImportError(e, res.filePath);
       }
     } else {
       const input = document.createElement('input');
@@ -1089,7 +1100,7 @@ export default function App() {
           setPlayhead(0);
           setStatus(`已打开 ${f.name}`);
         } catch (e) {
-          setStatus(e instanceof TemplateError ? `模板有问题 — ${e.message}` : String(e));
+          reportImportError(e, f.name);
         }
       };
       input.click();
@@ -1469,6 +1480,22 @@ export default function App() {
           </Tip>
         </div>
       </header>
+
+      {banner && (
+        <div className="import-banner" role="alert">
+          <TriangleAlert size={16} />
+          <div className="import-banner-body">
+            <strong>{banner.title}</strong>
+            <pre>{banner.detail}</pre>
+            <span className="import-banner-tip">
+              把上面这段报错原文发给 AI，它能直接定位并修好。
+            </span>
+          </div>
+          <button type="button" className="ghost sm icon-btn" onClick={() => setBanner(null)} title="关闭">
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       <div
         className="main"
